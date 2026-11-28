@@ -1,5 +1,6 @@
 import 'package:dibuang_sayang_mobile/config.dart';
 import 'package:dibuang_sayang_mobile/features/location_map/location_map_page.dart';
+import 'package:dibuang_sayang_mobile/providers/order_provider.dart';
 import 'package:dibuang_sayang_mobile/screens/home.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,8 +24,11 @@ Future<_LocalRequest> _openMap(
 }) async {
   final request = _LocalRequest();
   await tester.pumpWidget(
-    Provider<CookieRequest>.value(
-      value: request,
+    MultiProvider(
+      providers: [
+        Provider<CookieRequest>.value(value: request),
+        ChangeNotifierProvider<OrderProvider>(create: (_) => OrderProvider()),
+      ],
       child: MaterialApp(
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(

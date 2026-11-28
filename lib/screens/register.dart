@@ -19,24 +19,40 @@ class _RegisterPageState extends State<RegisterPage> {
   final _password1 = TextEditingController();
   final _password2 = TextEditingController();
   String _role = 'buyer';
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _username.dispose();
+    _password1.dispose();
+    _password2.dispose();
+    super.dispose();
+  }
 
   Future<void> _register(CookieRequest request) async {
-    if (!_formKey.currentState!.validate()) return;
-    final response = await request.postJson(
-      '$baseUrl/api/auth/register/',
-      jsonEncode({
-        'username': _username.text.trim(),
-        'password1': _password1.text,
-        'password2': _password2.text,
-        'role': _role,
-      }),
-    );
-    if (!mounted) return;
-    if (response['status'] == true) {
-      showSnack(context, 'Akun berhasil dibuat. Silakan masuk.');
-      Navigator.pop(context);
-    } else {
-      showSnack(context, errorMessage(response));
+    if (_loading || !_formKey.currentState!.validate()) return;
+    setState(() => _loading = true);
+    try {
+      final response = await request.postJson(
+        '$baseUrl/api/auth/register/',
+        jsonEncode({
+          'username': _username.text.trim(),
+          'password1': _password1.text,
+          'password2': _password2.text,
+          'role': _role,
+        }),
+      );
+      if (!mounted) return;
+      if (response['status'] == true) {
+        showSnack(context, 'Akun berhasil dibuat. Silakan masuk.');
+        Navigator.pop(context);
+      } else {
+        showSnack(context, errorMessage(response));
+      }
+    } catch (_) {
+      if (mounted) showSnack(context, 'Tidak dapat terhubung ke server. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -83,7 +99,12 @@ class _RegisterPageState extends State<RegisterPage> {
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(onPressed: () => _register(request), child: const Text('Daftar')),
+                child: FilledButton(
+                  onPressed: _loading ? null : () => _register(request),
+                  child: _loading
+                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Daftar'),
+                ),
               ),
             ],
           ),

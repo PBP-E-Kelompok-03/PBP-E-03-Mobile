@@ -35,4 +35,17 @@ class Order {
         kodePickup: json['kode_pickup'],
         kedaluwarsaPada: DateTime.parse(json['kedaluwarsa_pada']).toLocal(),
       );
+
+  Order copyWith({String? status}) => Order(
+        id: id,
+        namaPaket: namaPaket,
+        restoran: restoran,
+        alamat: alamat,
+        pembeli: pembeli,
+        jumlah: jumlah,
+        total: total,
+        status: status ?? this.status,
+        kodePickup: kodePickup,
+        kedaluwarsaPada: kedaluwarsaPada,
+      );
 }

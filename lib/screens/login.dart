@@ -46,13 +46,14 @@ class _LoginPageState extends State<LoginPage> {
     final request = context.watch<CookieRequest>();
     return Scaffold(
       appBar: AppBar(title: const Text('Masuk')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               const Text('Dibuang Sayang',
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kDarkGreen)),
               const SizedBox(height: 24),
@@ -83,6 +84,7 @@ class _LoginPageState extends State<LoginPage> {
                 child: const Text('Belum punya akun? Daftar'),
               ),
             ],
+            ),
           ),
         ),
       ),

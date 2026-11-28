@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import 'config.dart';
+import 'providers/order_provider.dart';
 import 'screens/login.dart';
 
 void main() => runApp(const MyApp());
@@ -12,8 +13,11 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Provider<CookieRequest>(
-      create: (_) => CookieRequest(),
+    return MultiProvider(
+      providers: [
+        Provider<CookieRequest>(create: (_) => CookieRequest()),
+        ChangeNotifierProvider<OrderProvider>(create: (_) => OrderProvider()),
+      ],
       child: MaterialApp(
         title: 'Dibuang Sayang',
         debugShowCheckedModeBanner: false,

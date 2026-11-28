@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../config.dart';
 import '../models/box.dart';
 import '../models/order.dart';
+import '../providers/order_provider.dart';
 import 'order_detail.dart';
 
 class CheckoutPage extends StatefulWidget {
@@ -38,9 +39,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
         showSnack(context, errorMessage(response));
         return;
       }
+      final order = Order.fromJson(Map<String, dynamic>.from(response as Map));
+      context.read<OrderProvider>().upsert(order);
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => OrderDetailPage(order: Order.fromJson(response))),
+        MaterialPageRoute(builder: (_) => OrderDetailPage(order: order)),
       );
     } catch (_) {
       if (mounted) showSnack(context, 'Tidak dapat terhubung ke server. Coba lagi.');
@@ -55,45 +58,55 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final box = widget.box;
     return Scaffold(
       appBar: AppBar(title: const Text('Checkout')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(box.namaPaket, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-            Text('${box.restoran} - ${box.alamat}'),
-            const SizedBox(height: 16),
-            Text('Harga normal: ${rupiah(box.hargaNormal)}',
-                style: const TextStyle(decoration: TextDecoration.lineThrough)),
-            Text('Harga diskon: ${rupiah(box.hargaDiskon)}'),
-            Text('Stok tersisa: ${box.stok}'),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                const Text('Jumlah'),
-                IconButton(
-                  icon: const Icon(Icons.remove),
-                  onPressed: _jumlah > 1 ? () => setState(() => _jumlah--) : null,
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(box.namaPaket, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                    Text('${box.restoran} - ${box.alamat}'),
+                    const SizedBox(height: 16),
+                    Text('Harga normal: ${rupiah(box.hargaNormal)}',
+                        style: const TextStyle(decoration: TextDecoration.lineThrough)),
+                    Text('Harga diskon: ${rupiah(box.hargaDiskon)}'),
+                    Text('Stok tersisa: ${box.stok}'),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        const Text('Jumlah'),
+                        IconButton(
+                          icon: const Icon(Icons.remove),
+                          onPressed: _jumlah > 1 ? () => setState(() => _jumlah--) : null,
+                        ),
+                        Text('$_jumlah', style: const TextStyle(fontSize: 18)),
+                        IconButton(
+                          icon: const Icon(Icons.add),
+                          onPressed: _jumlah < _maxQty ? () => setState(() => _jumlah++) : null,
+                        ),
+                        const Text('(maks. $_maxPerOrder)'),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text('Total: ${rupiah(box.hargaDiskon * _jumlah)}',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  ],
                 ),
-                Text('$_jumlah', style: const TextStyle(fontSize: 18)),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  onPressed: _jumlah < _maxQty ? () => setState(() => _jumlah++) : null,
-                ),
-                const Text('(maks. $_maxPerOrder)'),
-              ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Text('Total: ${rupiah(box.hargaDiskon * _jumlah)}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _maxQty < 1 || _loading ? null : () => _submit(request),
-                child: _loading
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(_maxQty < 1 ? 'Stok habis' : 'Pesan Sekarang'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _maxQty < 1 || _loading ? null : () => _submit(request),
+                  child: _loading
+                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(_maxQty < 1 ? 'Stok habis' : 'Pesan Sekarang'),
+                ),
               ),
             ),
           ],

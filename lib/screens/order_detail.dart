@@ -1,11 +1,10 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
 import '../models/order.dart';
+import '../providers/order_provider.dart';
 import 'review_page.dart';
 
 class OrderDetailPage extends StatefulWidget {
@@ -19,39 +18,48 @@ class OrderDetailPage extends StatefulWidget {
 
 class _OrderDetailPageState extends State<OrderDetailPage> {
   final _kode = TextEditingController();
-  late String _status = widget.order.status;
 
-  Future<void> _action(CookieRequest request, String action,
-      {Map<String, dynamic>? body}) async {
-    final response = await request.postJson(
-      '$baseUrl/api/order/orders/${widget.order.id}/$action/',
-      jsonEncode(body ?? {}),
-    );
-    if (!mounted) return;
-    if (response['status'] == null) {
-      showSnack(context, errorMessage(response));
-      return;
-    }
-    setState(() => _status = response['status']);
-    showSnack(context, response['message']);
+  @override
+  void dispose() {
+    _kode.dispose();
+    super.dispose();
   }
 
-  void _complete(CookieRequest request) {
+  Future<void> _action(Order order, String action, {Map<String, dynamic>? body}) async {
+    final provider = context.read<OrderProvider>();
+    final request = context.read<CookieRequest>();
+    final result = await provider.perform(request, order, action, body: body);
+    if (!mounted) return;
+    showSnack(context, result.message);
+  }
+
+  void _complete(Order order) {
     final kode = _kode.text.trim().toUpperCase();
     if (kode.isEmpty) {
       showSnack(context, 'Kode pickup wajib diisi.');
       return;
     }
-    _action(request, 'complete', body: {'kode_pickup': kode});
+    _action(order, 'complete', body: {'kode_pickup': kode});
   }
 
   @override
   Widget build(BuildContext context) {
     final request = context.watch<CookieRequest>();
-    final order = widget.order;
+    final provider = context.watch<OrderProvider>();
+    final order = provider.byId(widget.order.id) ?? widget.order;
+    final status = order.status;
+    final busy = provider.isBusy(order.id);
     final isBuyer = request.jsonData['role'] == 'buyer';
     return Scaffold(
-      appBar: AppBar(title: const Text('Detail Pesanan')),
+      appBar: AppBar(
+        title: const Text('Detail Pesanan'),
+        bottom: busy
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(3),
+                child: LinearProgressIndicator(minHeight: 3),
+              )
+            : null,
+      ),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
@@ -65,8 +73,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           Text('Total: ${rupiah(order.total)}'),
           Text('Berlaku sampai: ${order.kedaluwarsaPada.toString().substring(0, 16)}'),
           Text(
-            'Status: ${statusLabel(_status)}',
-            style: TextStyle(color: statusColor(_status), fontWeight: FontWeight.bold),
+            'Status: ${statusLabel(status)}',
+            style: TextStyle(color: statusColor(status), fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
           if (isBuyer)
@@ -86,30 +94,33 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               ),
             ),
           const SizedBox(height: 16),
-          if (isBuyer && _status == 'pending')
+          if (isBuyer && status == 'pending')
             OutlinedButton(
-                onPressed: () => _action(request, 'cancel'),
+                onPressed: busy ? null : () => _action(order, 'cancel'),
                 child: const Text('Batalkan Pesanan')),
-          if (!isBuyer && _status == 'pending')
+          if (!isBuyer && status == 'pending')
             FilledButton(
-                onPressed: () => _action(request, 'confirm'),
+                onPressed: busy ? null : () => _action(order, 'confirm'),
                 child: const Text('Terima Pesanan')),
-          if (!isBuyer && (_status == 'pending' || _status == 'confirmed'))
+          if (!isBuyer && (status == 'pending' || status == 'confirmed'))
             OutlinedButton(
-                onPressed: () => _action(request, 'reject'),
+                onPressed: busy ? null : () => _action(order, 'reject'),
                 child: const Text('Tolak Pesanan')),
-          if (!isBuyer && _status == 'confirmed') ...[
+          if (!isBuyer && status == 'confirmed') ...[
             const SizedBox(height: 16),
             TextField(
               controller: _kode,
+              textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
                   labelText: 'Kode pickup pembeli',
                   border: OutlineInputBorder()),
             ),
             const SizedBox(height: 8),
-            FilledButton(onPressed: () => _complete(request), child: const Text('Selesaikan Pesanan')),
+            FilledButton(
+                onPressed: busy ? null : () => _complete(order),
+                child: const Text('Selesaikan Pesanan')),
           ],
-          if (isBuyer && _status == 'completed')
+          if (isBuyer && status == 'completed')
             FilledButton(
               onPressed: () {
                 Navigator.push(
