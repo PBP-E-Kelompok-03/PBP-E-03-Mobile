@@ -21,23 +21,32 @@ class CheckoutPage extends StatefulWidget {
 class _CheckoutPageState extends State<CheckoutPage> {
   static const _maxPerOrder = 3;
   int _jumlah = 1;
+  bool _loading = false;
 
   int get _maxQty => widget.box.stok < _maxPerOrder ? widget.box.stok : _maxPerOrder;
 
   Future<void> _submit(CookieRequest request) async {
-    final response = await request.postJson(
-      '$baseUrl/api/order/orders/',
-      jsonEncode({'box_id': widget.box.id, 'jumlah': _jumlah}),
-    );
-    if (!mounted) return;
-    if (response['id'] == null) {
-      showSnack(context, errorMessage(response));
-      return;
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final response = await request.postJson(
+        '$baseUrl/api/order/orders/',
+        jsonEncode({'box_id': widget.box.id, 'jumlah': _jumlah}),
+      );
+      if (!mounted) return;
+      if (response['id'] == null) {
+        showSnack(context, errorMessage(response));
+        return;
+      }
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => OrderDetailPage(order: Order.fromJson(response))),
+      );
+    } catch (_) {
+      if (mounted) showSnack(context, 'Tidak dapat terhubung ke server. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => OrderDetailPage(order: Order.fromJson(response))),
-    );
   }
 
   @override
@@ -71,7 +80,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   icon: const Icon(Icons.add),
                   onPressed: _jumlah < _maxQty ? () => setState(() => _jumlah++) : null,
                 ),
-                Text('(maks. $_maxPerOrder)'),
+                const Text('(maks. $_maxPerOrder)'),
               ],
             ),
             const SizedBox(height: 8),
@@ -81,8 +90,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: _maxQty < 1 ? null : () => _submit(request),
-                child: Text(_maxQty < 1 ? 'Stok habis' : 'Pesan Sekarang'),
+                onPressed: _maxQty < 1 || _loading ? null : () => _submit(request),
+                child: _loading
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(_maxQty < 1 ? 'Stok habis' : 'Pesan Sekarang'),
               ),
             ),
           ],

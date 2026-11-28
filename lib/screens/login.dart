@@ -18,17 +18,26 @@ class _LoginPageState extends State<LoginPage> {
   final _username = TextEditingController();
   final _password = TextEditingController();
 
+  bool _loading = false;
+
   Future<void> _login(CookieRequest request) async {
-    if (!_formKey.currentState!.validate()) return;
-    final response = await request.login('$baseUrl/api/auth/login/', {
-      'username': _username.text.trim(),
-      'password': _password.text,
-    });
-    if (!mounted) return;
-    if (request.loggedIn) {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomePage()));
-    } else {
-      showSnack(context, errorMessage(response));
+    if (_loading || !_formKey.currentState!.validate()) return;
+    setState(() => _loading = true);
+    try {
+      final response = await request.login('$baseUrl/api/auth/login/', {
+        'username': _username.text.trim(),
+        'password': _password.text,
+      });
+      if (!mounted) return;
+      if (request.loggedIn) {
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomePage()));
+      } else {
+        showSnack(context, errorMessage(response));
+      }
+    } catch (_) {
+      if (mounted) showSnack(context, 'Tidak dapat terhubung ke server. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -62,7 +71,12 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(onPressed: () => _login(request), child: const Text('Masuk')),
+                child: FilledButton(
+                  onPressed: _loading ? null : () => _login(request),
+                  child: _loading
+                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Masuk'),
+                ),
               ),
               TextButton(
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterPage())),
