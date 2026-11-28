@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'config.dart';
 import 'providers/order_provider.dart';
 import 'screens/login.dart';
+import 'services/order_cache.dart';
 
 void main() => runApp(const MyApp());
 
@@ -16,7 +17,7 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<CookieRequest>(create: (_) => CookieRequest()),
-        ChangeNotifierProvider<OrderProvider>(create: (_) => OrderProvider()),
+        ChangeNotifierProvider<OrderProvider>(create: (_) => OrderProvider(cache: PrefsOrderCache())),
       ],
       child: MaterialApp(
         title: 'Dibuang Sayang',

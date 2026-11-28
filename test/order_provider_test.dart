@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:dibuang_sayang_mobile/models/order.dart';
 import 'package:dibuang_sayang_mobile/providers/order_provider.dart';
+import 'package:dibuang_sayang_mobile/services/order_cache.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeRequest extends CookieRequest {
   dynamic getResponse;
@@ -40,6 +42,26 @@ Map<String, dynamic> orderJson(int id, {String status = 'pending'}) => {
       'kode_pickup': 'ABC123',
       'kedaluwarsa_pada': '2026-12-01T10:00:00Z',
     };
+
+class MemoryCache implements OrderCache {
+  String? owner;
+  List<Order>? orders;
+
+  @override
+  Future<List<Order>?> load(String owner) async => this.owner == owner ? orders : null;
+
+  @override
+  Future<void> save(String owner, List<Order> orders) async {
+    this.owner = owner;
+    this.orders = orders;
+  }
+
+  @override
+  Future<void> clear() async {
+    owner = null;
+    orders = null;
+  }
+}
 
 void main() {
   late OrderProvider provider;
@@ -227,6 +249,89 @@ void main() {
       expect(provider.orders, isEmpty);
       expect(provider.hasFetched, isFalse);
       expect(provider.loading, isFalse);
+    });
+  });
+
+  group('cache offline', () {
+    late MemoryCache cache;
+    late OrderProvider cached;
+
+    setUp(() {
+      cache = MemoryCache();
+      cached = OrderProvider(cache: cache);
+    });
+
+    test('fetch berhasil menyimpan pesanan ke cache', () async {
+      await cached.startSession('budi');
+      request.getResponse = [orderJson(1), orderJson(2)];
+      await cached.fetch(request);
+      expect(cache.owner, 'budi');
+      expect(cache.orders!.map((o) => o.id), [1, 2]);
+    });
+
+    test('startSession menampilkan data tersimpan sebelum fetch', () async {
+      cache.owner = 'budi';
+      cache.orders = [Order.fromJson(orderJson(7))];
+      await cached.startSession('budi');
+      expect(cached.orders.map((o) => o.id), [7]);
+      expect(cached.hasFetched, isFalse);
+    });
+
+    test('data tersimpan tetap tampil saat fetch gagal', () async {
+      cache.owner = 'budi';
+      cache.orders = [Order.fromJson(orderJson(7))];
+      await cached.startSession('budi');
+      request.error = Exception('offline');
+      await cached.fetch(request);
+      expect(cached.orders.map((o) => o.id), [7]);
+      expect(cached.error, isNotNull);
+    });
+
+    test('cache milik akun lain tidak dimuat', () async {
+      cache.owner = 'budi';
+      cache.orders = [Order.fromJson(orderJson(7))];
+      await cached.startSession('sari');
+      expect(cached.orders, isEmpty);
+    });
+
+    test('perubahan status ikut tersimpan', () async {
+      await cached.startSession('budi');
+      request.getResponse = [orderJson(1)];
+      await cached.fetch(request);
+      request.postResponse = {'status': 'cancelled', 'message': 'ok'};
+      await cached.perform(request, cached.orders.first, 'cancel');
+      expect(cache.orders!.first.status, 'cancelled');
+    });
+
+    test('clear menghapus cache', () async {
+      cache.owner = 'budi';
+      cache.orders = [Order.fromJson(orderJson(7))];
+      await cached.startSession('budi');
+      cached.clear();
+      await Future<void>.delayed(Duration.zero);
+      expect(cache.orders, isNull);
+      expect(cached.orders, isEmpty);
+    });
+  });
+
+  group('PrefsOrderCache', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('menyimpan dan membaca pesanan milik pemilik yang sama', () async {
+      final cache = PrefsOrderCache();
+      await cache.save('budi', [Order.fromJson(orderJson(1)), Order.fromJson(orderJson(2))]);
+      final loaded = await cache.load('budi');
+      expect(loaded!.map((o) => o.id), [1, 2]);
+      expect(loaded.first.total, 30000);
+      expect(loaded.first.kodePickup, 'ABC123');
+    });
+
+    test('pemilik lain mendapat null, clear mengosongkan', () async {
+      final cache = PrefsOrderCache();
+      await cache.save('budi', [Order.fromJson(orderJson(1))]);
+      expect(await cache.load('sari'), isNull);
+      await cache.clear();
+      expect(await cache.load('budi'), isNull);
     });
   });
 }

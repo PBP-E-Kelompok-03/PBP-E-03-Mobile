@@ -26,6 +26,10 @@ class _OrderListPageState extends State<OrderListPage> {
   Timer? _debounce;
   String _query = '';
   String? _statusFilter;
+  int? _selectedId;
+
+  /// Mulai lebar ini, daftar dan detail tampil berdampingan (tablet/landscape).
+  static const _wideBreakpoint = 840.0;
 
   @override
   void initState() {
@@ -156,7 +160,7 @@ class _OrderListPageState extends State<OrderListPage> {
     );
   }
 
-  Widget _body(OrderProvider provider, bool isBuyer) {
+  Widget _body(OrderProvider provider, bool isBuyer, bool wide) {
     final all = provider.orders;
     final stillLoading = provider.loading || (!provider.hasFetched && provider.error == null);
     if (all.isEmpty) {
@@ -185,7 +189,12 @@ class _OrderListPageState extends State<OrderListPage> {
         final order = orders[i - (hasError ? 1 : 0)];
         final card = OrderCard(
           order: order,
+          selected: wide && order.id == _selectedId,
           onTap: () async {
+            if (wide) {
+              setState(() => _selectedId = order.id);
+              return;
+            }
             await Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => OrderDetailPage(order: order)),
@@ -219,13 +228,38 @@ class _OrderListPageState extends State<OrderListPage> {
     final provider = context.watch<OrderProvider>();
     final isBuyer = context.watch<CookieRequest>().jsonData['role'] == 'buyer';
     return Scaffold(
-      body: Column(
-        children: [
-          _filters(),
-          Expanded(
-            child: RefreshIndicator(onRefresh: _load, child: _body(provider, isBuyer)),
-          ),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= _wideBreakpoint;
+          final list = Column(
+            children: [
+              _filters(),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _load,
+                  child: _body(provider, isBuyer, wide),
+                ),
+              ),
+            ],
+          );
+          if (!wide) return list;
+          final selected = _selectedId == null ? null : provider.byId(_selectedId!);
+          return Row(
+            children: [
+              SizedBox(width: 400, child: list),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: selected == null
+                    ? const Center(child: Text('Pilih pesanan untuk melihat detail.'))
+                    : OrderDetailPage(
+                        key: ValueKey('detail-${selected.id}'),
+                        order: selected,
+                        embedded: true,
+                      ),
+              ),
+            ],
+          );
+        },
       ),
       floatingActionButton: isBuyer
           ? FloatingActionButton.extended(

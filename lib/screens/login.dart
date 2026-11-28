@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../providers/order_provider.dart';
 import 'home.dart';
 import 'register.dart';
 
@@ -30,6 +31,8 @@ class _LoginPageState extends State<LoginPage> {
       });
       if (!mounted) return;
       if (request.loggedIn) {
+        await context.read<OrderProvider>().startSession(_username.text.trim());
+        if (!mounted) return;
         Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomePage()));
       } else {
         showSnack(context, errorMessage(response));

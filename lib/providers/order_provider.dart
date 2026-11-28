@@ -6,6 +6,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 import '../config.dart';
 import '../models/order.dart';
+import '../services/order_cache.dart';
 
 /// Hasil satu aksi pesanan (batalkan, terima, tolak, selesaikan).
 class ActionResult {
@@ -18,6 +19,10 @@ class ActionResult {
 /// State pesanan yang dibagikan ke halaman daftar, detail, dan checkout,
 /// sehingga ketiganya selalu menampilkan data yang sama.
 class OrderProvider extends ChangeNotifier {
+  OrderProvider({OrderCache? cache}) : _cache = cache;
+
+  final OrderCache? _cache;
+  String? _owner;
   List<Order> _orders = [];
   bool _loading = false;
   bool _hasFetched = false;
@@ -29,6 +34,32 @@ class OrderProvider extends ChangeNotifier {
   bool get loading => _loading;
   bool get hasFetched => _hasFetched;
   String? get error => _error;
+
+  /// Dipanggil setelah login. Menampilkan pesanan tersimpan milik [owner]
+  /// lebih dulu, sementara data terbaru diambil lewat [fetch].
+  Future<void> startSession(String owner) async {
+    if (_owner != owner) {
+      _owner = owner;
+      _orders = [];
+      _hasFetched = false;
+      _error = null;
+    }
+    final cache = _cache;
+    if (cache == null || _orders.isNotEmpty) return;
+    final generation = _generation;
+    final cached = await cache.load(owner);
+    if (generation != _generation || _owner != owner || cached == null) return;
+    if (_orders.isEmpty) {
+      _orders = cached;
+      notifyListeners();
+    }
+  }
+
+  void _persist() {
+    final owner = _owner;
+    if (_cache == null || owner == null) return;
+    _cache.save(owner, List<Order>.of(_orders));
+  }
 
   bool isBusy(int id) => _busy.contains(id);
 
@@ -54,6 +85,7 @@ class OrderProvider extends ChangeNotifier {
       _orders = response
           .map((json) => Order.fromJson(Map<String, dynamic>.from(json as Map)))
           .toList();
+      _persist();
     } catch (_) {
       if (generation != _generation) return;
       _error = 'Gagal memuat pesanan.';
@@ -69,6 +101,7 @@ class OrderProvider extends ChangeNotifier {
   /// Menambah pesanan baru atau memperbarui yang sudah ada.
   void upsert(Order order) {
     _replace(order);
+    _persist();
     notifyListeners();
   }
 
@@ -114,6 +147,7 @@ class OrderProvider extends ChangeNotifier {
     } finally {
       if (generation == _generation) {
         _busy.remove(order.id);
+        _persist();
         notifyListeners();
       }
     }
@@ -136,6 +170,8 @@ class OrderProvider extends ChangeNotifier {
   /// sebelumnya tidak terlihat oleh pengguna berikutnya.
   void clear() {
     _generation++;
+    _cache?.clear();
+    _owner = null;
     _orders = [];
     _loading = false;
     _hasFetched = false;

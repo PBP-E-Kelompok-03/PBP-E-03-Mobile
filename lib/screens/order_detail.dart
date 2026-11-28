@@ -14,7 +14,11 @@ import 'review_page.dart';
 class OrderDetailPage extends StatefulWidget {
   final Order order;
 
-  const OrderDetailPage({super.key, required this.order});
+  /// True saat ditampilkan sebagai panel di samping daftar (layout tablet),
+  /// jadi tidak ada tombol kembali di AppBar.
+  final bool embedded;
+
+  const OrderDetailPage({super.key, required this.order, this.embedded = false});
 
   @override
   State<OrderDetailPage> createState() => _OrderDetailPageState();
@@ -82,6 +86,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detail Pesanan'),
+        automaticallyImplyLeading: !widget.embedded,
         bottom: busy
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(3),

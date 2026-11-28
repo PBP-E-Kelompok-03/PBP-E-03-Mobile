@@ -36,6 +36,19 @@ class Order {
         kedaluwarsaPada: DateTime.parse(json['kedaluwarsa_pada']).toLocal(),
       );
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'nama_paket': namaPaket,
+        'restoran': restoran,
+        'alamat': alamat,
+        'pembeli': pembeli,
+        'jumlah': jumlah,
+        'total': total.toString(),
+        'status': status,
+        'kode_pickup': kodePickup,
+        'kedaluwarsa_pada': kedaluwarsaPada.toUtc().toIso8601String(),
+      };
+
   Order copyWith({String? status}) => Order(
         id: id,
         namaPaket: namaPaket,
