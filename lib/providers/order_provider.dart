@@ -83,24 +83,53 @@ class OrderProvider extends ChangeNotifier {
     if (_busy.contains(order.id)) {
       return const ActionResult(false, 'Aksi sebelumnya masih diproses.');
     }
+    final generation = _generation;
+    final previous = byId(order.id) ?? order;
+    final optimistic = _optimisticStatus[action];
     _busy.add(order.id);
+    // Optimistic UI: status langsung berubah di layar sebelum server menjawab.
+    if (optimistic != null) _replace(previous.copyWith(status: optimistic));
     notifyListeners();
     try {
       final response = await request.postJson(
         '$baseUrl/api/order/orders/${order.id}/$action/',
         jsonEncode(body ?? {}),
       );
-      if (response is! Map || response['status'] == null) {
-        return ActionResult(false, errorMessage(response));
+      if (generation != _generation) {
+        return const ActionResult(false, 'Sesi berakhir.');
       }
-      _replace(order.copyWith(status: response['status'].toString()));
+      if (response is! Map || response['status'] == null) {
+        if (optimistic != null) _replace(previous);
+        return ActionResult(false, _failure(errorMessage(response), optimistic != null));
+      }
+      // Status dari server selalu menang atas tebakan optimistic.
+      _replace(previous.copyWith(status: response['status'].toString()));
       return ActionResult(true, (response['message'] ?? 'Berhasil.').toString());
     } catch (_) {
-      return const ActionResult(false, 'Tidak dapat terhubung ke server. Coba lagi.');
+      if (generation == _generation && optimistic != null) _replace(previous);
+      return ActionResult(
+        false,
+        _failure('Tidak dapat terhubung ke server. Coba lagi.', optimistic != null),
+      );
     } finally {
-      _busy.remove(order.id);
-      notifyListeners();
+      if (generation == _generation) {
+        _busy.remove(order.id);
+        notifyListeners();
+      }
     }
+  }
+
+  /// Aksi yang hasilnya hampir pasti, jadi layar boleh berubah lebih dulu.
+  /// 'complete' sengaja tidak ada di sini karena server harus memeriksa
+  /// kode pickup dulu; menandai selesai sebelum itu bisa menyesatkan.
+  static const Map<String, String> _optimisticStatus = {
+    'cancel': 'cancelled',
+    'confirm': 'confirmed',
+    'reject': 'cancelled',
+  };
+
+  String _failure(String message, bool rolledBack) {
+    return rolledBack ? '$message Perubahan dibatalkan.' : message;
   }
 
   /// Mengosongkan semua state, dipanggil saat logout supaya data pengguna

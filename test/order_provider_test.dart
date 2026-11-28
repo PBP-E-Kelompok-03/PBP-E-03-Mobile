@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dibuang_sayang_mobile/models/order.dart';
 import 'package:dibuang_sayang_mobile/providers/order_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,10 @@ class FakeRequest extends CookieRequest {
   dynamic postResponse;
   Object? error;
 
+  /// Kalau diisi, postJson menunggu sampai gate diselesaikan, sehingga test
+  /// bisa memeriksa keadaan layar saat request masih berjalan.
+  Completer<dynamic>? postGate;
+
   @override
   Future<dynamic> get(String url) async {
     if (error != null) throw error!;
@@ -16,6 +22,7 @@ class FakeRequest extends CookieRequest {
 
   @override
   Future<dynamic> postJson(String url, dynamic data) async {
+    if (postGate != null) return postGate!.future;
     if (error != null) throw error!;
     return postResponse;
   }
@@ -116,6 +123,90 @@ void main() {
       await provider.perform(request, order, 'confirm');
 
       expect(provider.byId(9)!.status, 'confirmed');
+    });
+  });
+
+  group('optimistic UI', () {
+    Future<void> loadOne() async {
+      request.getResponse = [orderJson(1)];
+      await provider.fetch(request);
+    }
+
+    test('status berubah sebelum server menjawab, lalu mengikuti server', () async {
+      await loadOne();
+      final gate = Completer<dynamic>();
+      request.postGate = gate;
+
+      final future = provider.perform(request, provider.orders.first, 'cancel');
+      await Future<void>.delayed(Duration.zero);
+      expect(provider.byId(1)!.status, 'cancelled');
+      expect(provider.isBusy(1), isTrue);
+
+      gate.complete({'status': 'cancelled', 'message': 'Dibatalkan.'});
+      final result = await future;
+      expect(result.success, isTrue);
+      expect(provider.byId(1)!.status, 'cancelled');
+      expect(provider.isBusy(1), isFalse);
+    });
+
+    test('kembali ke status semula saat server menolak', () async {
+      await loadOne();
+      final gate = Completer<dynamic>();
+      request.postGate = gate;
+
+      final future = provider.perform(request, provider.orders.first, 'cancel');
+      await Future<void>.delayed(Duration.zero);
+      expect(provider.byId(1)!.status, 'cancelled');
+
+      gate.complete({'error': 'Pesanan tidak bisa dibatalkan.'});
+      final result = await future;
+      expect(result.success, isFalse);
+      expect(result.message, contains('Perubahan dibatalkan'));
+      expect(provider.byId(1)!.status, 'pending');
+    });
+
+    test('kembali ke status semula saat jaringan gagal', () async {
+      await loadOne();
+      final gate = Completer<dynamic>();
+      request.postGate = gate;
+
+      final future = provider.perform(request, provider.orders.first, 'reject');
+      await Future<void>.delayed(Duration.zero);
+      expect(provider.byId(1)!.status, 'cancelled');
+
+      gate.completeError(Exception('offline'));
+      final result = await future;
+      expect(result.success, isFalse);
+      expect(provider.byId(1)!.status, 'pending');
+    });
+
+    test('complete tidak optimistic karena kode pickup harus diperiksa server', () async {
+      await loadOne();
+      final gate = Completer<dynamic>();
+      request.postGate = gate;
+
+      final future = provider.perform(request, provider.orders.first, 'complete');
+      await Future<void>.delayed(Duration.zero);
+      expect(provider.byId(1)!.status, 'pending');
+
+      gate.complete({'status': 'completed', 'message': 'Selesai.'});
+      await future;
+      expect(provider.byId(1)!.status, 'completed');
+    });
+
+    test('hasil yang datang setelah clear tidak mengisi ulang daftar', () async {
+      await loadOne();
+      final gate = Completer<dynamic>();
+      request.postGate = gate;
+
+      final future = provider.perform(request, provider.orders.first, 'cancel');
+      await Future<void>.delayed(Duration.zero);
+      provider.clear();
+      gate.complete({'status': 'cancelled', 'message': 'Dibatalkan.'});
+      final result = await future;
+
+      expect(result.success, isFalse);
+      expect(provider.orders, isEmpty);
     });
   });
 

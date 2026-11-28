@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../models/order.dart';
+import 'status_chip.dart';
 
 class OrderCard extends StatelessWidget {
   final Order order;
@@ -17,10 +18,7 @@ class OrderCard extends StatelessWidget {
         title: Text(order.namaPaket),
         subtitle: Text('${order.restoran} - ${order.jumlah} box\n${rupiah(order.total)}'),
         isThreeLine: true,
-        trailing: Text(
-          statusLabel(order.status),
-          style: TextStyle(color: statusColor(order.status), fontWeight: FontWeight.bold),
-        ),
+        trailing: StatusChip(status: order.status),
         onTap: onTap,
       ),
     );

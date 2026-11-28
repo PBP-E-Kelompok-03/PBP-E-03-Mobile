@@ -5,6 +5,10 @@ import 'package:provider/provider.dart';
 import '../config.dart';
 import '../models/order.dart';
 import '../providers/order_provider.dart';
+import '../widgets/confirm_dialog.dart';
+import '../widgets/order_timeline.dart';
+import '../widgets/status_chip.dart';
+import '../widgets/voucher_card.dart';
 import 'review_page.dart';
 
 class OrderDetailPage extends StatefulWidget {
@@ -33,13 +37,38 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     showSnack(context, result.message);
   }
 
+  Future<void> _confirmAndRun(
+    Order order,
+    String action, {
+    required String title,
+    required String message,
+    required String confirmLabel,
+    Map<String, dynamic>? body,
+  }) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+    );
+    if (!ok || !mounted) return;
+    await _action(order, action, body: body);
+  }
+
   void _complete(Order order) {
     final kode = _kode.text.trim().toUpperCase();
     if (kode.isEmpty) {
       showSnack(context, 'Kode pickup wajib diisi.');
       return;
     }
-    _action(order, 'complete', body: {'kode_pickup': kode});
+    _confirmAndRun(
+      order,
+      'complete',
+      title: 'Selesaikan pesanan?',
+      message: 'Pastikan kode $kode sama dengan yang ditunjukkan pembeli.',
+      confirmLabel: 'Selesaikan',
+      body: {'kode_pickup': kode},
+    );
   }
 
   @override
@@ -63,62 +92,71 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Text(order.namaPaket,
-              style:
-                  const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(order.namaPaket,
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              ),
+              StatusChip(status: status),
+            ],
+          ),
+          const SizedBox(height: 4),
           Text('${order.restoran} - ${order.alamat}'),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+          OrderTimeline(status: status),
+          const SizedBox(height: 20),
           Text('Pembeli: ${order.pembeli}'),
           Text('Jumlah: ${order.jumlah} box'),
           Text('Total: ${rupiah(order.total)}'),
           Text('Berlaku sampai: ${order.kedaluwarsaPada.toString().substring(0, 16)}'),
-          Text(
-            'Status: ${statusLabel(status)}',
-            style: TextStyle(color: statusColor(status), fontWeight: FontWeight.bold),
-          ),
           const SizedBox(height: 16),
-          if (isBuyer)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    const Text('Kode Pickup'),
-                    Text(order.kodePickup,
-                        style: const TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 4)),
-                  ],
-                ),
-              ),
-            ),
+          if (isBuyer) VoucherCard(code: order.kodePickup, restoran: order.restoran),
           const SizedBox(height: 16),
           if (isBuyer && status == 'pending')
             OutlinedButton(
-                onPressed: busy ? null : () => _action(order, 'cancel'),
-                child: const Text('Batalkan Pesanan')),
+              onPressed: busy
+                  ? null
+                  : () => _confirmAndRun(
+                        order,
+                        'cancel',
+                        title: 'Batalkan pesanan?',
+                        message: 'Pesanan ini akan dibatalkan.',
+                        confirmLabel: 'Batalkan',
+                      ),
+              child: const Text('Batalkan Pesanan'),
+            ),
           if (!isBuyer && status == 'pending')
             FilledButton(
-                onPressed: busy ? null : () => _action(order, 'confirm'),
-                child: const Text('Terima Pesanan')),
+              onPressed: busy ? null : () => _action(order, 'confirm'),
+              child: const Text('Terima Pesanan'),
+            ),
           if (!isBuyer && (status == 'pending' || status == 'confirmed'))
             OutlinedButton(
-                onPressed: busy ? null : () => _action(order, 'reject'),
-                child: const Text('Tolak Pesanan')),
+              onPressed: busy
+                  ? null
+                  : () => _confirmAndRun(
+                        order,
+                        'reject',
+                        title: 'Tolak pesanan?',
+                        message: 'Pesanan ini akan ditolak.',
+                        confirmLabel: 'Tolak',
+                      ),
+              child: const Text('Tolak Pesanan'),
+            ),
           if (!isBuyer && status == 'confirmed') ...[
             const SizedBox(height: 16),
             TextField(
               controller: _kode,
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
-                  labelText: 'Kode pickup pembeli',
-                  border: OutlineInputBorder()),
+                  labelText: 'Kode pickup pembeli', border: OutlineInputBorder()),
             ),
             const SizedBox(height: 8),
             FilledButton(
-                onPressed: busy ? null : () => _complete(order),
-                child: const Text('Selesaikan Pesanan')),
+              onPressed: busy ? null : () => _complete(order),
+              child: const Text('Selesaikan Pesanan'),
+            ),
           ],
           if (isBuyer && status == 'completed')
             FilledButton(
