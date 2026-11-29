@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../config.dart';
 import '../features/location_map/location_map_page.dart';
+import '../providers/order_provider.dart';
 import 'login.dart';
 import 'order_list.dart';
 import 'placeholder_page.dart';
@@ -24,6 +25,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _logout(CookieRequest request) async {
     await request.logout('$baseUrl/api/auth/logout/');
     if (!mounted) return;
+    context.read<OrderProvider>().clear();
     Navigator.pushReplacement(
         context, MaterialPageRoute(builder: (_) => const LoginPage()));
   }
