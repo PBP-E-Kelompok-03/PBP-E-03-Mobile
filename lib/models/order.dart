@@ -32,7 +32,8 @@ class Order {
         jumlah: json['jumlah'],
         total: double.parse(json['total'].toString()),
         status: json['status'],
-        kodePickup: json['kode_pickup'],
+        // Django tidak mengirim kode_pickup ke akun mitra, jadi bisa null.
+        kodePickup: (json['kode_pickup'] ?? '').toString(),
         kedaluwarsaPada: DateTime.parse(json['kedaluwarsa_pada']).toLocal(),
       );
 

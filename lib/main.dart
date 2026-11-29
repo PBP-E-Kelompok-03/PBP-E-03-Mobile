@@ -17,19 +17,12 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<CookieRequest>(create: (_) => CookieRequest()),
-        ChangeNotifierProvider<OrderProvider>(create: (_) => OrderProvider(cache: PrefsOrderCache())),
+        ChangeNotifierProvider<OrderProvider>(create: (_) => OrderProvider(cache: OrderCache())),
       ],
       child: MaterialApp(
         title: 'Dibuang Sayang',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme:
-              ColorScheme.fromSeed(seedColor: kGreen, secondary: kOrange),
-          scaffoldBackgroundColor: kBackground,
-          appBarTheme: const AppBarTheme(
-              backgroundColor: kGreen, foregroundColor: Colors.white),
-          useMaterial3: true,
-        ),
+        theme: AppTheme.light,
         home: const LoginPage(),
       ),
     );

@@ -92,6 +92,14 @@ void main() {
       expect(provider.loading, isFalse);
     });
 
+    test('akun mitra: kode_pickup tidak dikirim server tapi pesanan tetap terbaca', () async {
+      final json = orderJson(1)..remove('kode_pickup');
+      request.getResponse = [json];
+      await provider.fetch(request);
+      expect(provider.error, isNull);
+      expect(provider.orders.single.kodePickup, '');
+    });
+
     test('menganggap respons bukan list sebagai error', () async {
       request.getResponse = {'detail': 'Data autentikasi tidak diberikan.'};
       await provider.fetch(request);
@@ -314,11 +322,11 @@ void main() {
     });
   });
 
-  group('PrefsOrderCache', () {
+  group('OrderCache (shared_preferences)', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
     test('menyimpan dan membaca pesanan milik pemilik yang sama', () async {
-      final cache = PrefsOrderCache();
+      final cache = OrderCache();
       await cache.save('budi', [Order.fromJson(orderJson(1)), Order.fromJson(orderJson(2))]);
       final loaded = await cache.load('budi');
       expect(loaded!.map((o) => o.id), [1, 2]);
@@ -327,7 +335,7 @@ void main() {
     });
 
     test('pemilik lain mendapat null, clear mengosongkan', () async {
-      final cache = PrefsOrderCache();
+      final cache = OrderCache();
       await cache.save('budi', [Order.fromJson(orderJson(1))]);
       expect(await cache.load('sari'), isNull);
       await cache.clear();
