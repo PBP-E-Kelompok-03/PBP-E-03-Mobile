@@ -1,6 +1,7 @@
 import 'package:dibuang_sayang_mobile/config.dart';
 import 'package:dibuang_sayang_mobile/features/location_map/location_map_page.dart';
 import 'package:dibuang_sayang_mobile/providers/order_provider.dart';
+import 'package:dibuang_sayang_mobile/screens/food_home_page.dart';
 import 'package:dibuang_sayang_mobile/screens/home.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,9 @@ class _LocalRequest extends CookieRequest {
   @override
   Future<dynamic> get(String url) async {
     requestedUrls.add(url);
+    if (url.contains('/food/api/restaurants/')) {
+      return {'restaurants': []};
+    }
     return [];
   }
 }
@@ -67,7 +71,7 @@ void main() {
 
     await tester.tap(find.text('Food'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Food & Restaurant'), findsOneWidget);
+    expect(find.byType(FoodHomePage), findsOneWidget);
 
     await tester.tap(find.text('Ulasan'));
     await tester.pumpAndSettle();

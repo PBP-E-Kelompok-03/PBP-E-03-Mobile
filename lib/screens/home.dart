@@ -5,9 +5,9 @@ import 'package:provider/provider.dart';
 import '../config.dart';
 import '../features/location_map/location_map_page.dart';
 import '../providers/order_provider.dart';
+import 'food_home_page.dart';
 import 'login.dart';
 import 'order_list.dart';
-import 'placeholder_page.dart';
 import 'review_list_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -34,7 +34,10 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final request = context.watch<CookieRequest>();
     final pages = [
-      const PlaceholderPage(title: 'Food & Restaurant', owner: 'Kapitra'),
+      FoodHomePage(
+        onOpenMap: () => setState(() => _index = 1),
+        onLogout: () => _logout(request),
+      ),
       const LocationMapPage(),
       const OrderListPage(),
       ReviewListPage(
@@ -44,15 +47,18 @@ class _HomePageState extends State<HomePage> {
       ),
     ];
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_titles[_index]),
-        backgroundColor: _index == 1 ? kDarkGreen : null,
-        scrolledUnderElevation: _index == 1 ? 0 : null,
-        actions: [
-          IconButton(
-              icon: const Icon(Icons.logout), onPressed: () => _logout(request))
-        ],
-      ),
+      appBar: _index == 0
+          ? null
+          : AppBar(
+              title: Text(_titles[_index]),
+              backgroundColor: _index == 1 ? kDarkGreen : null,
+              scrolledUnderElevation: _index == 1 ? 0 : null,
+              actions: [
+                IconButton(
+                    icon: const Icon(Icons.logout),
+                    onPressed: () => _logout(request))
+              ],
+            ),
       body: pages[_index],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
