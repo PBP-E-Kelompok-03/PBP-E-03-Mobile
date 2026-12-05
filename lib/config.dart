@@ -1,4 +1,8 @@
-import 'package:flutter/material.dart';
+// Konfigurasi aplikasi. Warna, tema, dan helper bersama 
+export 'core/app_theme.dart';
+export 'core/formatters.dart';
+export 'core/order_status.dart';
+export 'core/ui_helpers.dart';
 
 const String baseUrl = 'http://10.0.2.2:8000';
 
@@ -53,3 +57,4 @@ void showSnack(BuildContext context, String message) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
 }
+const String baseUrl = 'https://dyah-zhafira-dibuang-sayang.pws.cs.ui.ac.id';

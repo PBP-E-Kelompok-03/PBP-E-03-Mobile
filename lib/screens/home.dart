@@ -3,6 +3,8 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../features/location_map/location_map_page.dart';
+import '../providers/order_provider.dart';
 import 'login.dart';
 import 'order_list.dart';
 import 'placeholder_page.dart';
@@ -18,11 +20,12 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _index = 2;
 
-  static const _titles = ['Food', 'Peta', 'Pesanan', 'Ulasan'];
+  static const _titles = ['Food', 'Peta Restoran', 'Pesanan', 'Ulasan'];
 
   Future<void> _logout(CookieRequest request) async {
     await request.logout('$baseUrl/api/auth/logout/');
     if (!mounted) return;
+    context.read<OrderProvider>().clear();
     Navigator.pushReplacement(
         context, MaterialPageRoute(builder: (_) => const LoginPage()));
   }
@@ -32,7 +35,7 @@ class _HomePageState extends State<HomePage> {
     final request = context.watch<CookieRequest>();
     final pages = [
       const PlaceholderPage(title: 'Food & Restaurant', owner: 'Kapitra'),
-      const PlaceholderPage(title: 'Location & Map', owner: 'Akbar'),
+      const LocationMapPage(),
       const OrderListPage(),
       ReviewListPage(
         onViewOrders: () {
@@ -43,6 +46,8 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_index]),
+        backgroundColor: _index == 1 ? kDarkGreen : null,
+        scrolledUnderElevation: _index == 1 ? 0 : null,
         actions: [
           IconButton(
               icon: const Icon(Icons.logout), onPressed: () => _logout(request))
