@@ -1,31 +1,362 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:provider/provider.dart';
 
 import '../../config.dart';
+import 'logic/location_map_filters.dart';
+import 'logic/location_map_format.dart';
+import 'models/restaurant_location.dart';
+import 'services/device_location_service.dart';
+import 'widgets/location_filter_sheet.dart';
+import 'services/external_navigation_service.dart';
+import 'services/location_map_service.dart';
+import 'widgets/restaurant_map.dart';
+import 'widgets/restaurant_map_card.dart';
 
-/// Isi tab Peta; AppBar dan navigasi utama disediakan oleh HomePage.
+/// Tab content; HomePage continues to provide the AppBar and navigation.
 class LocationMapPage extends StatefulWidget {
-  const LocationMapPage({super.key});
+  const LocationMapPage({
+    super.key,
+    this.service,
+    this.navigationService,
+    this.tileProvider,
+    this.locationService,
+  });
+
+  final LocationMapService? service;
+  final ExternalNavigationService? navigationService;
+  final TileProvider? tileProvider;
+  final DeviceLocationService? locationService;
 
   @override
   State<LocationMapPage> createState() => _LocationMapPageState();
 }
 
-class _LocationMapPageState extends State<LocationMapPage> {
-  static const _categories = ['Semua', 'Roti & pastry', 'Bento & box', 'Kopi'];
+class _LocationMapPageState extends State<LocationMapPage>
+    with WidgetsBindingObserver {
+  final _search = TextEditingController();
+  final _cardKey = GlobalKey();
+  final _mapKey = GlobalKey();
+  late final _location = widget.locationService ?? DeviceLocationService();
+  LocationMapFilters _filters = const LocationMapFilters();
+  LatLng? _userLocation;
+  DeviceLocationFailure? _locationFailure;
+  bool _locating = false;
+  bool _foreground = true;
+  int _locationRequest = 0;
+  int _locationFocus = 0;
+  String? _selectionNotice;
+  LocationMapService? _service;
+  late final _navigation =
+      widget.navigationService ?? ExternalNavigationService();
+  LocationMapResult? _result;
+  String? _error;
+  int? _selectedId;
+  bool _loading = false;
+  bool _navigating = false;
 
-  final _searchController = TextEditingController();
-  String _selectedCategory = _categories.first;
+  List<RestaurantLocation> get _visible =>
+      _filters.apply(_result?.restaurants ?? [], origin: _userLocation);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _foreground = true;
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _foreground = false;
+      if (_locating && mounted) {
+        _locationRequest++;
+        setState(() {
+          _locating = false;
+          _locationFailure = const DeviceLocationFailure(
+            LocationProblem.cancelled,
+          );
+        });
+      }
+    }
+  }
+
+  void _clearInvalidSelection() {
+    if (_selectedId != null && _selected == null) {
+      _selectedId = null;
+      _selectionNotice =
+          'Pilihan restoran dihapus karena tidak termasuk hasil.';
+    }
+  }
+
+  Future<void> _locate() async {
+    if (_locating || !_foreground) return;
+    final request = ++_locationRequest;
+    setState(() {
+      _locating = true;
+      _locationFailure = null;
+      _userLocation = null;
+    });
+    try {
+      final position = await _location.locate(
+        isActive: () => mounted && _foreground && request == _locationRequest,
+      );
+      if (!mounted || request != _locationRequest) return;
+      setState(() {
+        _userLocation = position;
+        _locationFocus++;
+        _clearInvalidSelection();
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final mapContext = _mapKey.currentContext;
+        if (mounted && mapContext != null) {
+          Scrollable.ensureVisible(
+            mapContext,
+            alignment: .25,
+            duration: const Duration(milliseconds: 250),
+          );
+        }
+      });
+    } on DeviceLocationFailure catch (error) {
+      if (!mounted || request != _locationRequest) return;
+      setState(() {
+        _locationFailure = error;
+        _userLocation = null;
+      });
+    } finally {
+      if (mounted && request == _locationRequest) {
+        setState(() => _locating = false);
+      }
+    }
+  }
+
+  Future<void> _openLocationSettings() async {
+    final problem = _locationFailure?.problem;
+    if (problem == null) return;
+    final opened = await _location.openSettings(problem);
+    if (!mounted) return;
+    showSnack(
+      context,
+      opened
+          ? 'Setelah kembali, ketuk Lokasi Saya untuk mencoba lagi.'
+          : 'Pengaturan tidak dapat dibuka. Buka pengaturan lokasi perangkat secara manual.',
+    );
+  }
+
+  Future<void> _editFilters() async {
+    FocusScope.of(context).unfocus();
+    final filters = await showModalBottomSheet<LocationMapFilters>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => LocationFilterSheet(
+        filters: _filters,
+        hasLocation: _userLocation != null,
+      ),
+    );
+    if (!mounted || filters == null) return;
+    setState(() {
+      _filters = filters.withQuery(_search.text);
+      _selectionNotice = null;
+      _clearInvalidSelection();
+    });
+    if (_filters.radiusNeedsLocation(_userLocation)) await _locate();
+  }
+
+  void _resetFilters() {
+    setState(() {
+      _search.clear();
+      _filters = const LocationMapFilters();
+      _selectionNotice = null;
+    });
+  }
+
+  Widget _locationAndFilters() {
+    final needsLocation = _filters.radiusNeedsLocation(_userLocation);
+    final problem = _locationFailure?.problem;
+    final summary = [
+      if (_filters.radiusKm != null) 'Radius ${_filters.radiusKm} km',
+      if (_filters.maximumPrice != null)
+        'Maks. ${mapRupiah(_filters.maximumPrice!)}',
+      if (_filters.availableOnly) 'Tersedia sekarang',
+    ].join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            FilledButton.icon(
+              key: const ValueKey('my-location'),
+              onPressed: _locating ? null : _locate,
+              style: FilledButton.styleFrom(
+                backgroundColor: kGreen,
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.my_location),
+              label: const Text('Lokasi Saya'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey('open-map-filters'),
+              onPressed: _editFilters,
+              icon: const Icon(Icons.tune),
+              label: Text(
+                _filters.optionCount == 0
+                    ? 'Filter'
+                    : 'Filter (${_filters.optionCount})',
+              ),
+            ),
+            TextButton(
+              key: const ValueKey('reset-map-filters'),
+              onPressed: _filters.isActive ? _resetFilters : null,
+              child: const Text('Reset Filter'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            _locating
+                ? 'Sedang mengambil lokasi…'
+                : _locationFailure?.message ??
+                      (_userLocation == null
+                          ? 'Lokasi belum diaktifkan. Peta dapat dijelajahi tanpa GPS.'
+                          : 'Lokasi berhasil diperoleh. Ketuk Lokasi Saya untuk memperbarui.'),
+            key: const ValueKey('gps-status'),
+          ),
+        ),
+        if (problem == LocationProblem.deniedForever ||
+            problem == LocationProblem.serviceDisabled)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const ValueKey('location-settings'),
+              onPressed: _openLocationSettings,
+              child: Text(
+                problem == LocationProblem.serviceDisabled
+                    ? 'Buka pengaturan lokasi'
+                    : 'Buka pengaturan aplikasi',
+              ),
+            ),
+          ),
+        if (summary.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(summary, key: const ValueKey('filter-summary')),
+          ),
+        if (needsLocation)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'Radius belum diterapkan: lokasi pengguna diperlukan. '
+              'Hasil hanya mengikuti filter lainnya.',
+              key: ValueKey('radius-needs-location'),
+            ),
+          ),
+        if (_selectionNotice != null)
+          Text(_selectionNotice!, key: const ValueKey('selection-cleared')),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  RestaurantLocation? get _selected {
+    for (final restaurant in _visible) {
+      if (restaurant.id == _selectedId) return restaurant;
+    }
+    return null;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_service != null) return;
+    _service =
+        widget.service ?? LocationMapService(context.read<CookieRequest>());
+    _loadRestaurants();
+  }
+
+  Future<void> _loadRestaurants() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final result = await _service!.fetchRestaurants();
+      if (!mounted) return;
+      setState(() {
+        _result = result;
+        _clearInvalidSelection();
+      });
+    } on LocationMapException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _searchChanged() {
+    setState(() {
+      _filters = _filters.withQuery(_search.text);
+      _selectionNotice = null;
+      _clearInvalidSelection();
+    });
+  }
+
+  void _select(RestaurantLocation restaurant) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _selectedId = restaurant.id;
+      _selectionNotice = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cardContext = _cardKey.currentContext;
+      if (mounted && cardContext != null) {
+        Scrollable.ensureVisible(
+          cardContext,
+          alignment: 1,
+          duration: const Duration(milliseconds: 250),
+        );
+      }
+    });
+  }
+
+  Future<void> _navigate(RestaurantLocation restaurant) async {
+    setState(() => _navigating = true);
+    final opened = await _navigation.openDirections(restaurant);
+    if (!mounted) return;
+    setState(() => _navigating = false);
+    if (!opened) {
+      showSnack(context, 'Navigasi tidak dapat dibuka. Silakan coba lagi.');
+    }
+  }
+
+  Future<void> _openAttribution() async {
+    final opened = await _navigation.openAttribution();
+    if (!mounted) return;
+    if (!opened) showSnack(context, 'Tautan OpenStreetMap tidak dapat dibuka.');
+  }
 
   @override
   void dispose() {
-    _searchController.dispose();
+    _locationRequest++;
+    WidgetsBinding.instance.removeObserver(this);
+    _search.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-
+    final visible = _visible;
+    final selected = _selected;
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
@@ -44,73 +375,44 @@ class _LocationMapPageState extends State<LocationMapPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.location_on_outlined,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Senopati, Jakarta Selatan',
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Lokasi contoh',
-                              style: textTheme.bodySmall?.copyWith(
-                                color: Colors.white70,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Jelajahi restoran',
+                    style: textTheme.titleLarge?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Pilih pin untuk melihat stok dan petunjuk arah.',
+                    style: TextStyle(color: Colors.white),
                   ),
                   const SizedBox(height: 20),
                   TextField(
-                    controller: _searchController,
-                    onChanged: (_) => setState(() {}),
-                    textInputAction: TextInputAction.search,
+                    key: const ValueKey('restaurant-search'),
+                    controller: _search,
+                    onChanged: (_) => _searchChanged(),
                     onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                    textInputAction: TextInputAction.search,
                     style: textTheme.bodyMedium?.copyWith(color: kDarkGreen),
                     decoration: InputDecoration(
-                      hintText: 'Cari restoran atau lokasi...',
-                      hintStyle: textTheme.bodyMedium?.copyWith(
-                        color: kDarkGreen.withAlpha(150),
-                      ),
+                      hintText: 'Cari nama restoran...',
                       filled: true,
                       fillColor: Colors.white,
                       prefixIcon: const Icon(Icons.search, color: kGreen),
-                      suffixIcon: _searchController.text.isEmpty
+                      suffixIcon: _search.text.isEmpty
                           ? null
                           : IconButton(
                               tooltip: 'Hapus pencarian',
                               icon: const Icon(Icons.close, color: kGreen),
                               onPressed: () {
-                                setState(() => _searchController.clear());
+                                _search.clear();
+                                _searchChanged();
                               },
                             ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 16,
-                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
                         borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: kGreen, width: 2),
                       ),
                     ),
                   ),
@@ -122,225 +424,97 @@ class _LocationMapPageState extends State<LocationMapPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Kategori restoran',
-                    style: textTheme.titleMedium?.copyWith(
-                      color: kDarkGreen,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final category in _categories)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(category),
-                              selected: _selectedCategory == category,
-                              onSelected: (_) {
-                                setState(() => _selectedCategory = category);
-                              },
-                              showCheckmark: false,
-                              selectedColor: kGreen,
-                              backgroundColor: Colors.white,
-                              labelStyle: TextStyle(
-                                color: _selectedCategory == category
-                                    ? Colors.white
-                                    : kDarkGreen,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              side: BorderSide(
-                                color: _selectedCategory == category
-                                    ? kGreen
-                                    : kGreen.withAlpha(50),
-                              ),
-                              shape: const StadiumBorder(),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Pencarian dan kategori belum menyaring daftar contoh.',
-                    style: textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 20),
-                  const _MapPlaceholder(),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Contoh restoran',
-                    style: textTheme.titleLarge?.copyWith(
-                      color: kDarkGreen,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Data contoh untuk pratinjau. Nama, alamat, dan jarak '
-                    'di bawah ini hanya ilustrasi.',
-                    style: textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 16),
-                  // Data lokal untuk UI, bukan model atau respons API.
-                  const _RestaurantPreviewCard(
-                    name: 'Roti Pagi',
-                    category: 'Roti & pastry',
-                    distance: '0,4 km',
-                    address: 'Jl. Senopati No. 12, Jakarta Selatan',
-                    icon: Icons.bakery_dining_outlined,
-                  ),
-                  const SizedBox(height: 12),
-                  const _RestaurantPreviewCard(
-                    name: 'Dapur Bento',
-                    category: 'Bento & box',
-                    distance: '0,8 km',
-                    address: 'Jl. Suryo No. 8, Jakarta Selatan',
-                    icon: Icons.lunch_dining_outlined,
-                  ),
-                  const SizedBox(height: 12),
-                  const _RestaurantPreviewCard(
-                    name: 'Kopi Sore',
-                    category: 'Kopi',
-                    distance: '1,2 km',
-                    address: 'Jl. Wolter Monginsidi No. 24, Jakarta Selatan',
-                    icon: Icons.local_cafe_outlined,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Ganti widget ini dengan peta interaktif pada tahap integrasi berikutnya.
-class _MapPlaceholder extends StatelessWidget {
-  const _MapPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      constraints: const BoxConstraints(minHeight: 240),
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: kGreen.withAlpha(12),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: kGreen.withAlpha(45)),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: kGreen.withAlpha(24),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.location_on_outlined,
-              size: 40,
-              color: kGreen,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Peta segera hadir',
-            textAlign: TextAlign.center,
-            style: textTheme.titleMedium?.copyWith(
-              color: kDarkGreen,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Lokasi restoran akan ditampilkan di sini. '
-            'Integrasi peta dikembangkan pada tahap berikutnya.',
-            textAlign: TextAlign.center,
-            style: textTheme.bodyMedium,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RestaurantPreviewCard extends StatelessWidget {
-  final String name;
-  final String category;
-  final String distance;
-  final String address;
-  final IconData icon;
-
-  const _RestaurantPreviewCard({
-    required this.name,
-    required this.category,
-    required this.distance,
-    required this.address,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: kDarkGreen.withAlpha(24)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: kGreen.withAlpha(20),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: kGreen, size: 24),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: textTheme.titleMedium?.copyWith(
-                      color: kDarkGreen,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
+                  _locationAndFilters(),
+                  Row(
                     children: [
-                      Text(category, style: textTheme.bodySmall),
-                      Text(
-                        distance,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: kGreen,
-                          fontWeight: FontWeight.w600,
+                      Expanded(
+                        child: Text(
+                          _result == null
+                              ? 'Lokasi restoran'
+                              : '${visible.length} restoran ditampilkan',
+                          style: textTheme.titleMedium?.copyWith(
+                            color: kDarkGreen,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
+                      ),
+                      IconButton(
+                        tooltip: 'Perbarui restoran',
+                        onPressed: _loading ? null : _loadRestaurants,
+                        icon: const Icon(Icons.refresh, color: kGreen),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(address, style: textTheme.bodySmall),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Column(
+                        children: [
+                          CircularProgressIndicator(),
+                          SizedBox(height: 12),
+                          Text('Memuat restoran…'),
+                        ],
+                      ),
+                    ),
+                  if (_error != null) ...[
+                    Text(_error!, key: const ValueKey('map-error')),
+                    if (_result != null)
+                      const Text('Data sebelumnya masih ditampilkan.'),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton(
+                        onPressed: _loading ? null : _loadRestaurants,
+                        child: const Text('Coba lagi'),
+                      ),
+                    ),
+                  ],
+                  if (_result != null) ...[
+                    if (_result!.skippedCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          '${_result!.skippedCount} data restoran tidak dapat '
+                          'ditampilkan karena tidak valid atau duplikat.',
+                        ),
+                      ),
+                    if (_result!.restaurants.isEmpty)
+                      const Text('Belum ada restoran dengan lokasi yang valid.')
+                    else if (visible.isEmpty)
+                      Text(
+                        _filters.optionCount == 0
+                            ? 'Tidak ada restoran yang cocok dengan pencarian.'
+                            : 'Tidak ada restoran yang cocok dengan filter.',
+                      ),
+                  ],
+                  if (visible.isNotEmpty || _userLocation != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      key: _mapKey,
+                      child: RestaurantMap(
+                        restaurants: visible,
+                        selectedId: _selectedId,
+                        userLocation: _userLocation,
+                        locationFocus: _locationFocus,
+                        onSelected: _select,
+                        onAttribution: _openAttribution,
+                        tileProvider: widget.tileProvider,
+                      ),
+                    ),
+                    if (selected != null)
+                      Container(
+                        key: _cardKey,
+                        child: RestaurantMapCard(
+                          restaurant: selected,
+                          distanceKm: _userLocation == null
+                              ? null
+                              : restaurantDistanceKm(_userLocation!, selected),
+                          navigating: _navigating,
+                          onNavigate: () => _navigate(selected),
+                        ),
+                      )
+                    else if (visible.isNotEmpty)
+                      const Text('Ketuk pin restoran untuk melihat detail.'),
+                  ],
                 ],
               ),
             ),
