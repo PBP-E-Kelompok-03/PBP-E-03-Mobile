@@ -32,7 +32,34 @@ class Order {
         jumlah: json['jumlah'],
         total: double.parse(json['total'].toString()),
         status: json['status'],
-        kodePickup: json['kode_pickup'],
+        // Django tidak mengirim kode_pickup ke akun mitra, jadi bisa null.
+        kodePickup: (json['kode_pickup'] ?? '').toString(),
         kedaluwarsaPada: DateTime.parse(json['kedaluwarsa_pada']).toLocal(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'nama_paket': namaPaket,
+        'restoran': restoran,
+        'alamat': alamat,
+        'pembeli': pembeli,
+        'jumlah': jumlah,
+        'total': total.toString(),
+        'status': status,
+        'kode_pickup': kodePickup,
+        'kedaluwarsa_pada': kedaluwarsaPada.toUtc().toIso8601String(),
+      };
+
+  Order copyWith({String? status}) => Order(
+        id: id,
+        namaPaket: namaPaket,
+        restoran: restoran,
+        alamat: alamat,
+        pembeli: pembeli,
+        jumlah: jumlah,
+        total: total,
+        status: status ?? this.status,
+        kodePickup: kodePickup,
+        kedaluwarsaPada: kedaluwarsaPada,
       );
 }

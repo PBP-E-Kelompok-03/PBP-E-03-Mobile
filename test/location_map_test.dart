@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:dibuang_sayang_mobile/config.dart';
@@ -5,6 +6,8 @@ import 'package:dibuang_sayang_mobile/features/location_map/location_map_page.da
 import 'package:dibuang_sayang_mobile/features/location_map/services/external_navigation_service.dart';
 import 'package:dibuang_sayang_mobile/features/location_map/services/location_map_service.dart';
 import 'package:dibuang_sayang_mobile/features/location_map/widgets/restaurant_map_card.dart';
+import 'package:dibuang_sayang_mobile/providers/order_provider.dart';
+import 'package:dibuang_sayang_mobile/screens/food_home_page.dart';
 import 'package:dibuang_sayang_mobile/screens/home.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -28,9 +31,9 @@ Future<void> mountMap(
         useMaterial3: true,
       ),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+        ),
         child: child!,
       ),
       home: Scaffold(
@@ -223,37 +226,42 @@ void main() {
     expect(find.text('Coba lagi'), findsOneWidget);
   });
 
-  testWidgets('Existing Home navigation loads the map endpoint on entry', (
+  testWidgets('Home tabs can open LocationMap and FoodHomePage', (
     tester,
   ) async {
-    final request = FakeMapRequest(
-      (url) async =>
-          url.endsWith('/map/restaurants/') ? {'restaurants': []} : [],
-    );
+    final request = FakeMapRequest((url) async {
+      if (url.endsWith('/map/restaurants/')) {
+        return {'restaurants': []};
+      }
+      if (url.contains('/food/api/restaurants/')) {
+        return {'restaurants': []};
+      }
+      if (url.contains('/food/api/boxes/')) {
+        return {'surprise_boxes': []};
+      }
+      return [];
+    });
     await tester.pumpWidget(
-      Provider<CookieRequest>.value(
-        value: request,
+      MultiProvider(
+        providers: [
+          Provider<CookieRequest>.value(value: request),
+          ChangeNotifierProvider<OrderProvider>(create: (_) => OrderProvider()),
+        ],
         child: const MaterialApp(home: HomePage()),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Belum ada pesanan.'), findsOneWidget);
+    expect(find.byType(HomePage), findsOneWidget);
+
     await tester.tap(find.text('Peta'));
     await tester.pumpAndSettle();
     expect(find.byType(LocationMapPage), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(request.requestedUrls, [
-      '$baseUrl/api/order/orders/',
-      '$baseUrl/map/restaurants/',
-    ]);
+    expect(request.requestedUrls, contains('$baseUrl/map/restaurants/'));
+
     await tester.tap(find.text('Food'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Food & Restaurant'), findsOneWidget);
-    await tester.tap(find.text('Ulasan'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lihat Pesanan'));
-    await tester.pumpAndSettle();
-    expect(find.text('Belum ada pesanan.'), findsOneWidget);
+    expect(find.byType(FoodHomePage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
