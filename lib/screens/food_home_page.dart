@@ -8,6 +8,7 @@ import '../config.dart';
 import '../models/restaurant.dart';
 import '../services/food_service.dart';
 import '../widgets/food_image.dart';
+import 'restaurant_detail_page.dart';
 
 typedef RestaurantFetcher = Future<List<Restaurant>> Function(
   CookieRequest request, {
@@ -137,12 +138,29 @@ class _FoodHomePageState extends State<FoodHomePage> {
         : raw.toUpperCase();
   }
 
-  void _handleSelect(Restaurant restaurant) {
+  Future<void> _handleSelect(Restaurant restaurant) async {
     if (widget.onSelectRestaurant != null) {
       widget.onSelectRestaurant!(restaurant);
       return;
     }
-    showSnack(context, '${restaurant.nama} dipilih (${restaurant.jumlahPaket} paket)');
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RestaurantDetailPage(
+          restaurantId: restaurant.id,
+          initialRestaurant: restaurant,
+          onOpenMap: widget.onOpenMap == null
+              ? null
+              : () {
+                  Navigator.pop(context);
+                  widget.onOpenMap!();
+                },
+        ),
+      ),
+    );
+    if (mounted) {
+      _loadRestaurants();
+    }
   }
 
   void _resetFilters() {
@@ -831,7 +849,9 @@ class _RestaurantCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (restaurant.hargaNormalMin != null) ...[
+                        if (restaurant.hargaNormalMin != null &&
+                            restaurant.hargaNormalMin! >
+                                restaurant.hargaDiskonMin!) ...[
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
