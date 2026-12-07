@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:dibuang_sayang_mobile/config.dart';
@@ -31,15 +30,17 @@ Future<void> mountMap(
         useMaterial3: true,
       ),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          textScaler: TextScaler.linear(textScale),
-        ),
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
       home: Scaffold(
         appBar: AppBar(title: const Text('Peta Restoran')),
         body: LocationMapPage(
           service: LocationMapService(request),
+          // Isolate existing map regression tests from the new Food endpoint.
+          boxFetcher: (_) async => [],
           navigationService:
               navigation ??
               ExternalNavigationService(launcher: (_) async => true),

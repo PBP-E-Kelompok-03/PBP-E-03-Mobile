@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -5,6 +7,10 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../../config.dart';
+import '../../models/box.dart';
+import '../../screens/box_list.dart';
+import '../../services/food_service.dart';
+import 'logic/location_food_search.dart';
 import 'logic/location_map_filters.dart';
 import 'logic/location_map_format.dart';
 import 'models/restaurant_location.dart';
@@ -23,12 +29,27 @@ class LocationMapPage extends StatefulWidget {
     this.navigationService,
     this.tileProvider,
     this.locationService,
+    this.boxFetcher,
+    this.initialRestaurantId,
+    this.now,
   });
+
+  /// Ready for callers that have a verified restaurant ID, including future orders.
+  static Route<void> routeForRestaurant(int restaurantId) =>
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Peta Restoran')),
+          body: LocationMapPage(initialRestaurantId: restaurantId),
+        ),
+      );
 
   final LocationMapService? service;
   final ExternalNavigationService? navigationService;
   final TileProvider? tileProvider;
   final DeviceLocationService? locationService;
+  final Future<List<Box>> Function(CookieRequest request)? boxFetcher;
+  final int? initialRestaurantId;
+  final DateTime Function()? now;
 
   @override
   State<LocationMapPage> createState() => _LocationMapPageState();
@@ -56,9 +77,169 @@ class _LocationMapPageState extends State<LocationMapPage>
   int? _selectedId;
   bool _loading = false;
   bool _navigating = false;
+  bool _openingFood = false;
+  bool _foodLoading = false;
+  String? _foodError;
+  LocationFoodIndex? _food;
+  Timer? _pickupTimer;
+  DateTime get _now => widget.now?.call() ?? DateTime.now();
+  bool _targetHandled = false;
+  int? _focusRestaurantId;
+  String? _targetNotice;
+
+  List<RestaurantSearchMatch> get _matches => LocationFoodIndex.search(
+    _result?.restaurants ?? [],
+    _filters,
+    food: _food,
+    origin: _userLocation,
+    now: _now,
+  );
 
   List<RestaurantLocation> get _visible =>
-      _filters.apply(_result?.restaurants ?? [], origin: _userLocation);
+      _matches.map((match) => match.restaurant).toList();
+
+  @override
+  void didUpdateWidget(covariant LocationMapPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialRestaurantId != widget.initialRestaurantId) {
+      _targetHandled = false;
+      _targetNotice = null;
+      _search.clear();
+      _filters = const LocationMapFilters();
+      _selectedId = null;
+      _focusRestaurantId = null;
+      _resolveTarget();
+    }
+  }
+
+  void _resolveTarget() {
+    final id = widget.initialRestaurantId;
+    if (_targetHandled || id == null || _result == null) return;
+    _targetHandled = true;
+    final found = _result!.restaurants.any((restaurant) => restaurant.id == id);
+    if (found) {
+      // An explicit navigation target takes priority over existing filters.
+      _search.clear();
+      _filters = const LocationMapFilters();
+      _selectedId = id;
+      _focusRestaurantId = id;
+      _selectionNotice = null;
+    } else {
+      _targetNotice =
+          'Restoran tujuan tidak ditemukan atau belum memiliki '
+          'lokasi yang valid. Anda tetap dapat menjelajahi peta.';
+    }
+  }
+
+  Future<void> _loadFood() async {
+    if (_foodLoading) return;
+    setState(() {
+      _foodLoading = true;
+      _foodError = null;
+    });
+    try {
+      final request = _service!.request;
+      final boxes =
+          await (widget.boxFetcher?.call(request) ??
+                  FoodService.fetchBoxes(request))
+              .timeout(const Duration(seconds: 15));
+      if (!mounted) return;
+      setState(() {
+        _food = LocationFoodIndex(boxes);
+        _clearInvalidSelection();
+      });
+      _schedulePickupBoundary(boxes);
+    } catch (_) {
+      if (!mounted) return;
+      _pickupTimer?.cancel();
+      setState(() {
+        _food = null;
+        _foodError =
+            'Paket makanan belum dapat dimuat. '
+            'Pencarian sementara hanya berdasarkan nama restoran; '
+            'filter harga dan ketersediaan memakai ringkasan restoran.';
+        _clearInvalidSelection();
+      });
+    } finally {
+      if (mounted) setState(() => _foodLoading = false);
+    }
+  }
+
+  void _schedulePickupBoundary(List<Box> boxes) {
+    _pickupTimer?.cancel();
+    final now = _now;
+    final upcoming = [
+      for (final box in boxes)
+        if (box.pickupWindowKnown) ...[
+          if (box.pickupStart != null && box.pickupStart!.isAfter(now))
+            box.pickupStart!,
+          if (box.pickupEnd != null &&
+              box.pickupEnd!.add(const Duration(milliseconds: 1)).isAfter(now))
+            box.pickupEnd!.add(const Duration(milliseconds: 1)),
+        ],
+    ]..sort();
+    if (upcoming.isEmpty) return;
+    _pickupTimer = Timer(
+      Duration(milliseconds: upcoming.first.difference(now).inMilliseconds + 1),
+      () {
+        if (!mounted) return;
+        setState(_clearInvalidSelection);
+        _schedulePickupBoundary(boxes);
+      },
+    );
+  }
+
+  Future<void> _refreshAll() async {
+    await Future.wait([_loadRestaurants(), _loadFood()]);
+  }
+
+  Future<void> _openFood(RestaurantLocation restaurant) async {
+    if (_openingFood) return;
+    setState(() => _openingFood = true);
+    final request = _service!.request;
+    try {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Provider<CookieRequest>.value(
+            value: request,
+            child: BoxListPage(
+              restaurantId: restaurant.id,
+              initialBoxes: _food?.boxesFor(restaurant.id),
+            ),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _openingFood = false);
+    }
+  }
+
+  Widget _foodStatus() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (_foodLoading)
+        const Text('Memuat paket makanan…', key: ValueKey('food-loading')),
+      if (_foodError != null) ...[
+        Text(_foodError!, key: const ValueKey('food-error')),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            key: const ValueKey('retry-map-food'),
+            onPressed: _foodLoading ? null : _loadFood,
+            child: const Text('Coba muat makanan lagi'),
+          ),
+        ),
+      ],
+      if (_food?.hasUnknownPickup == true)
+        const Text(
+          'Sebagian jadwal pickup belum diketahui. Paket tersebut tidak '
+          'dianggap tersedia sekarang dalam pencarian makanan.',
+        ),
+      if (_targetNotice != null)
+        Text(_targetNotice!, key: const ValueKey('map-target-not-found')),
+    ],
+  );
 
   @override
   void initState() {
@@ -109,6 +290,7 @@ class _LocationMapPageState extends State<LocationMapPage>
       setState(() {
         _userLocation = position;
         _locationFocus++;
+        _focusRestaurantId = null;
         _clearInvalidSelection();
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -196,7 +378,7 @@ class _LocationMapPageState extends State<LocationMapPage>
               key: const ValueKey('my-location'),
               onPressed: _locating ? null : _locate,
               style: FilledButton.styleFrom(
-                backgroundColor: kGreen,
+                backgroundColor: kPrimaryGreen,
                 foregroundColor: Colors.white,
               ),
               icon: const Icon(Icons.my_location),
@@ -281,6 +463,7 @@ class _LocationMapPageState extends State<LocationMapPage>
     _service =
         widget.service ?? LocationMapService(context.read<CookieRequest>());
     _loadRestaurants();
+    _loadFood();
   }
 
   Future<void> _loadRestaurants() async {
@@ -294,6 +477,7 @@ class _LocationMapPageState extends State<LocationMapPage>
       if (!mounted) return;
       setState(() {
         _result = result;
+        _resolveTarget();
         _clearInvalidSelection();
       });
     } on LocationMapException catch (error) {
@@ -349,6 +533,7 @@ class _LocationMapPageState extends State<LocationMapPage>
   void dispose() {
     _locationRequest++;
     WidgetsBinding.instance.removeObserver(this);
+    _pickupTimer?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -356,8 +541,15 @@ class _LocationMapPageState extends State<LocationMapPage>
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final visible = _visible;
-    final selected = _selected;
+    final matches = _matches;
+    final visible = matches.map((match) => match.restaurant).toList();
+    final selectedMatches = matches.where(
+      (match) => match.restaurant.id == _selectedId,
+    );
+    final selectedMatch = selectedMatches.isEmpty
+        ? null
+        : selectedMatches.first;
+    final selected = selectedMatch?.restaurant;
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
@@ -368,7 +560,7 @@ class _LocationMapPageState extends State<LocationMapPage>
             Container(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               decoration: const BoxDecoration(
-                color: kDarkGreen,
+                color: kHeaderDarkGreen,
                 borderRadius: BorderRadius.vertical(
                   bottom: Radius.circular(24),
                 ),
@@ -395,17 +587,25 @@ class _LocationMapPageState extends State<LocationMapPage>
                     onChanged: (_) => _searchChanged(),
                     onSubmitted: (_) => FocusScope.of(context).unfocus(),
                     textInputAction: TextInputAction.search,
-                    style: textTheme.bodyMedium?.copyWith(color: kDarkGreen),
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: kHeaderDarkGreen,
+                    ),
                     decoration: InputDecoration(
-                      hintText: 'Cari nama restoran...',
+                      hintText: 'Cari restoran atau makanan...',
                       filled: true,
                       fillColor: Colors.white,
-                      prefixIcon: const Icon(Icons.search, color: kGreen),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        color: kPrimaryGreen,
+                      ),
                       suffixIcon: _search.text.isEmpty
                           ? null
                           : IconButton(
                               tooltip: 'Hapus pencarian',
-                              icon: const Icon(Icons.close, color: kGreen),
+                              icon: const Icon(
+                                Icons.close,
+                                color: kPrimaryGreen,
+                              ),
                               onPressed: () {
                                 _search.clear();
                                 _searchChanged();
@@ -426,6 +626,7 @@ class _LocationMapPageState extends State<LocationMapPage>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _locationAndFilters(),
+                  _foodStatus(),
                   Row(
                     children: [
                       Expanded(
@@ -434,15 +635,17 @@ class _LocationMapPageState extends State<LocationMapPage>
                               ? 'Lokasi restoran'
                               : '${visible.length} restoran ditampilkan',
                           style: textTheme.titleMedium?.copyWith(
-                            color: kDarkGreen,
+                            color: kHeaderDarkGreen,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
                       IconButton(
                         tooltip: 'Perbarui restoran',
-                        onPressed: _loading ? null : _loadRestaurants,
-                        icon: const Icon(Icons.refresh, color: kGreen),
+                        onPressed: _loading || _foodLoading
+                            ? null
+                            : _refreshAll,
+                        icon: const Icon(Icons.refresh, color: kPrimaryGreen),
                       ),
                     ],
                   ),
@@ -496,6 +699,7 @@ class _LocationMapPageState extends State<LocationMapPage>
                         selectedId: _selectedId,
                         userLocation: _userLocation,
                         locationFocus: _locationFocus,
+                        focusRestaurantId: _focusRestaurantId,
                         onSelected: _select,
                         onAttribution: _openAttribution,
                         tileProvider: widget.tileProvider,
@@ -511,6 +715,10 @@ class _LocationMapPageState extends State<LocationMapPage>
                               : restaurantDistanceKm(_userLocation!, selected),
                           navigating: _navigating,
                           onNavigate: () => _navigate(selected),
+                          onOpenFood: () => _openFood(selected),
+                          openingFood: _openingFood,
+                          matchingBoxes: selectedMatch!.boxes,
+                          nameMatches: selectedMatch.nameMatches,
                         ),
                       )
                     else if (visible.isNotEmpty)
