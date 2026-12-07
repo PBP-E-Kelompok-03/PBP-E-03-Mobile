@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dibuang_sayang_mobile/config.dart';
+import 'package:dibuang_sayang_mobile/core/app_routes.dart';
 import 'package:dibuang_sayang_mobile/features/location_map/location_map_page.dart';
 import 'package:dibuang_sayang_mobile/features/location_map/services/device_location_service.dart';
 import 'package:dibuang_sayang_mobile/features/location_map/services/location_map_service.dart';
@@ -73,6 +74,7 @@ Future<void> mountFoodMap(
       ],
       child: MaterialApp(
         theme: AppTheme.light,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(
             context,
@@ -330,7 +332,10 @@ void main() {
             Provider<CookieRequest>.value(value: request),
             ChangeNotifierProvider(create: (_) => OrderProvider()),
           ],
-          child: const MaterialApp(home: BoxListPage(restaurantId: 1)),
+          child: const MaterialApp(
+            onGenerateRoute: AppRoutes.onGenerateRoute,
+            home: BoxListPage(restaurantId: 1),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -346,6 +351,9 @@ void main() {
       expect(checkout.box.id, 11);
       expect(checkout.box.restaurantId, 1);
       expect(checkout.box.alamat, 'Alamat restoran ID 1');
+      final route = ModalRoute.of(tester.element(find.byType(CheckoutPage)))!;
+      expect(route.settings.name, AppRoutes.checkout);
+      expect(route.settings.arguments, same(checkout.box));
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(calls(request, '/food/api/restaurants/'), 1);
@@ -360,7 +368,10 @@ void main() {
       await tester.pumpWidget(
         Provider<CookieRequest>.value(
           value: request,
-          child: const MaterialApp(home: BoxListPage()),
+          child: const MaterialApp(
+            onGenerateRoute: AppRoutes.onGenerateRoute,
+            home: BoxListPage(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -368,6 +379,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('food-box-11')));
       await tester.pumpAndSettle();
       expect(find.byType(CheckoutPage), findsOneWidget);
+      final checkout = tester.widget<CheckoutPage>(find.byType(CheckoutPage));
+      expect(checkout.box.id, 11);
+      final route = ModalRoute.of(tester.element(find.byType(CheckoutPage)))!;
+      expect(route.settings.name, AppRoutes.checkout);
+      expect(route.settings.arguments, same(checkout.box));
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(request.requestedUrls, ['$baseUrl/api/order/boxes/']);
