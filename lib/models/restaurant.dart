@@ -5,6 +5,7 @@ class RestaurantReview {
   final String reviewer;
   final int rating;
   final String comment;
+  final List<String> tags;
   final String ownerReply;
   final DateTime? createdAt;
 
@@ -13,6 +14,7 @@ class RestaurantReview {
     required this.reviewer,
     required this.rating,
     required this.comment,
+    this.tags = const [],
     this.ownerReply = '',
     this.createdAt,
   });
@@ -26,6 +28,9 @@ class RestaurantReview {
           ? json['rating'] as int
           : int.tryParse('${json['rating'] ?? 0}') ?? 0,
       comment: (json['comment'] ?? '').toString(),
+      tags: json['tags'] is List
+          ? (json['tags'] as List).whereType<String>().toList()
+          : const [],
       ownerReply: (json['owner_reply'] ?? '').toString(),
       createdAt: createdRaw != null && createdRaw.isNotEmpty
           ? DateTime.tryParse(createdRaw)?.toLocal()
@@ -124,15 +129,15 @@ class Restaurant {
           : int.tryParse('${json['review_count'] ?? 0}') ?? 0,
       surpriseBoxes: boxesJson is List
           ? boxesJson
-              .whereType<Map<String, dynamic>>()
-              .map(Box.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(Box.fromJson)
+                .toList()
           : const [],
       reviews: reviewsJson is List
           ? reviewsJson
-              .whereType<Map<String, dynamic>>()
-              .map(RestaurantReview.fromJson)
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map(RestaurantReview.fromJson)
+                .toList()
           : const [],
     );
   }
