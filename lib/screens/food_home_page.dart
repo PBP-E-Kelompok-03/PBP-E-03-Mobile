@@ -261,7 +261,7 @@ class _FoodHomePageState extends State<FoodHomePage> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0E3D28),
+                          color: kHeaderDarkGreen,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: kAccentMint.withValues(alpha: 0.35),
@@ -424,7 +424,7 @@ class _FoodHomePageState extends State<FoodHomePage> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0E3D28),
+                    color: kHeaderDarkGreen,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -483,7 +483,7 @@ class _FoodHomePageState extends State<FoodHomePage> {
             width: 84,
             height: 118,
             decoration: BoxDecoration(
-              color: const Color(0xFF0E3D28),
+              color: kHeaderDarkGreen,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: kAccentMint.withValues(alpha: 0.25),

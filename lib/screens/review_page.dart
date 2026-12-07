@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_theme.dart';
 import '../models/order.dart';
 import '../services/review_service.dart';
 
@@ -106,11 +107,11 @@ class _ReviewPageState extends State<ReviewPage> {
   @override
   Widget build(BuildContext context) {
     // Warna utama sesuai desain Figma.
-    const green = Color(0xFF006B41);
-    const orange = Color(0xFFFF7918);
+    const green = kPrimaryGreen;
+    const orange = kBadgeOrange;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FF),
+      backgroundColor: kSurfaceSoft,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
