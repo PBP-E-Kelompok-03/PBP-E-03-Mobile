@@ -5,10 +5,16 @@ import 'package:provider/provider.dart';
 import '../config.dart';
 import '../core/app_routes.dart';
 import '../models/box.dart';
+import '../widgets/offline_view.dart';
 
-class BoxListPage extends StatelessWidget {
+class BoxListPage extends StatefulWidget {
   const BoxListPage({super.key});
 
+  @override
+  State<BoxListPage> createState() => _BoxListPageState();
+}
+
+class _BoxListPageState extends State<BoxListPage> {
   Future<List<Box>> _fetchBoxes(CookieRequest request) async {
     final response = await request.get('$baseUrl/api/order/boxes/');
     return (response as List).map((json) => Box.fromJson(json)).toList();
@@ -26,7 +32,7 @@ class BoxListPage extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return const Center(child: Text('Gagal memuat paket.'));
+            return OfflineView(onRetry: () => setState(() {}));
           }
           final boxes = snapshot.data!;
           if (boxes.isEmpty) {

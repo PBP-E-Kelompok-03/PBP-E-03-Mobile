@@ -39,12 +39,10 @@ class _ReviewListPageState extends State<ReviewListPage> {
   }
 
   // Menampilkan notifikasi.
-  void showMessage(String message) {
+  void showMessage(String message, {SnackType type = SnackType.error}) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showSnack(context, message, type: type);
   }
 
   // Mengambil daftar ulasan dari Django.
@@ -264,7 +262,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
         throw Exception('Gagal memperbarui ulasan.');
       }
 
-      showMessage('Ulasan berhasil diperbarui.');
+      showMessage('Ulasan berhasil diperbarui.', type: SnackType.success);
       await reloadReviews();
     } catch (_) {
       showMessage('Gagal memperbarui ulasan.');
@@ -342,7 +340,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
         _reviews = Future.value(reviews);
       });
 
-      showMessage('Ulasan berhasil dihapus.');
+      showMessage('Ulasan berhasil dihapus.', type: SnackType.success);
     } catch (_) {
       showMessage('Gagal menghapus ulasan.');
     } finally {
@@ -459,7 +457,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
         throw Exception('Gagal mengirim balasan.');
       }
 
-      showMessage('Balasan berhasil dikirim.');
+      showMessage('Balasan berhasil dikirim.', type: SnackType.success);
       await reloadReviews();
     } catch (_) {
       showMessage('Gagal mengirim balasan.');

@@ -1,15 +1,13 @@
-/// Format angka rupiah
-String rupiah(num value) => 'Rp ${value.toStringAsFixed(0)}';
+import 'package:intl/intl.dart';
 
-String rupiahFormatted(num value) {
-  final isNegative = value < 0;
-  final digits = value.abs().round().toString();
-  final buffer = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) {
-      buffer.write('.');
-    }
-    buffer.write(digits[i]);
-  }
-  return '${isNegative ? '-' : ''}Rp $buffer';
-}
+/// Format rupiah memakai package intl, contoh: Rp 25.000
+final NumberFormat _rupiah = NumberFormat.currency(
+  locale: 'id_ID',
+  symbol: 'Rp ',
+  decimalDigits: 0,
+);
+
+String rupiah(num value) => _rupiah.format(value);
+
+/// Nama lama yang masih dipakai modul Food. Hasilnya sama dengan [rupiah].
+String rupiahFormatted(num value) => rupiah(value);

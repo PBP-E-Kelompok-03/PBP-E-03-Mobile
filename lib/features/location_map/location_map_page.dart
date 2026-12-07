@@ -144,6 +144,7 @@ class _LocationMapPageState extends State<LocationMapPage>
       opened
           ? 'Setelah kembali, ketuk Lokasi Saya untuk mencoba lagi.'
           : 'Pengaturan tidak dapat dibuka. Buka pengaturan lokasi perangkat secara manual.',
+      type: SnackType.warning,
     );
   }
 

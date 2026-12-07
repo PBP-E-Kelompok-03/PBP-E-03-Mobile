@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../core/ui_helpers.dart';
 import '../models/order.dart';
 import '../services/review_service.dart';
 
@@ -35,12 +36,10 @@ class _ReviewPageState extends State<ReviewPage> {
   ];
 
   // Menampilkan notifikasi kepada pengguna.
-  void showMessage(String message) {
+  void showMessage(String message, {SnackType type = SnackType.error}) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showSnack(context, message, type: type);
   }
 
   // Mengirim ulasan ke Django melalui ReviewService.
@@ -51,12 +50,12 @@ class _ReviewPageState extends State<ReviewPage> {
 
     // Validasi rating dan komentar.
     if (rating < 1 || rating > 5) {
-      showMessage('Pilih rating terlebih dahulu.');
+      showMessage('Pilih rating terlebih dahulu.', type: SnackType.warning);
       return;
     }
 
     if (comment.isEmpty) {
-      showMessage('Isi komentar terlebih dahulu.');
+      showMessage('Isi komentar terlebih dahulu.', type: SnackType.warning);
       return;
     }
 
@@ -81,7 +80,7 @@ class _ReviewPageState extends State<ReviewPage> {
 
       // Kembali ke detail pesanan jika berhasil.
       if (success) {
-        showMessage('Review berhasil dikirim!');
+        showMessage('Review berhasil dikirim!', type: SnackType.success);
         Navigator.pop(context, true);
       } else {
         showMessage('Gagal mengirim review.');

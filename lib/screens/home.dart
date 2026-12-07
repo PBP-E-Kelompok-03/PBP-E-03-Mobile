@@ -6,6 +6,7 @@ import '../config.dart';
 import '../core/app_routes.dart';
 import '../features/location_map/location_map_page.dart';
 import '../providers/order_provider.dart';
+import 'account.dart';
 import 'food_home_page.dart';
 import 'order_list.dart';
 import 'review_list_page.dart';
@@ -20,7 +21,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _index = 2;
 
-  static const _titles = ['Food', 'Peta Restoran', 'Pesanan', 'Ulasan'];
+  static const _titles = ['Food', 'Peta Restoran', 'Pesanan', 'Ulasan', 'Akun'];
 
   Future<void> _logout(CookieRequest request) async {
     await request.logout('$baseUrl/api/auth/logout/');
@@ -44,6 +45,7 @@ class _HomePageState extends State<HomePage> {
           setState(() => _index = 2);
         },
       ),
+      AccountPage(onLogout: () => _logout(request)),
     ];
     return Scaffold(
       appBar: _index == 0
@@ -68,6 +70,7 @@ class _HomePageState extends State<HomePage> {
           NavigationDestination(
               icon: Icon(Icons.shopping_bag), label: 'Pesanan'),
           NavigationDestination(icon: Icon(Icons.star), label: 'Ulasan'),
+          NavigationDestination(icon: Icon(Icons.person), label: 'Akun'),
         ],
       ),
     );

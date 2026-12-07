@@ -122,7 +122,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     final request = context.read<CookieRequest>();
     final result = await provider.perform(request, order, action, body: body);
     if (!mounted) return;
-    showSnack(context, result.message);
+    showSnack(context, result.message,
+        type: result.success ? SnackType.success : SnackType.error);
   }
 
   Future<void> _confirmAndRun(
@@ -146,7 +147,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   void _complete(Order order) {
     final kode = _kode.text.trim().toUpperCase();
     if (kode.isEmpty) {
-      showSnack(context, 'Kode pickup wajib diisi.');
+      showSnack(context, 'Kode pickup wajib diisi.', type: SnackType.warning);
       return;
     }
     _confirmAndRun(

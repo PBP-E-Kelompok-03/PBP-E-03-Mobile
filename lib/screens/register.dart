@@ -44,7 +44,7 @@ class _RegisterPageState extends State<RegisterPage> {
       );
       if (!mounted) return;
       if (response['status'] == true) {
-        showSnack(context, 'Akun berhasil dibuat. Silakan masuk.');
+        showSnack(context, 'Akun berhasil dibuat. Silakan masuk.', type: SnackType.success);
         Navigator.pop(context);
       } else {
         showSnack(context, errorMessage(response));
