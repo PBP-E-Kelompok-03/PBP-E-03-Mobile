@@ -1,30 +1,31 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../config.dart';
+import '../core/app_theme.dart';
+import '../models/order.dart';
+import '../services/review_service.dart';
 
-// Halaman Review & Rating sesuai desain Figma.
+// Halaman form Review & Rating.
 class ReviewPage extends StatefulWidget {
-  final int orderId;
+  final Order order;
 
-  const ReviewPage({super.key, required this.orderId});
+  const ReviewPage({super.key, required this.order});
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
 }
 
 class _ReviewPageState extends State<ReviewPage> {
+  // State rating, komentar, dan tag ulasan.
   int rating = 0;
   final commentController = TextEditingController();
   final Set<String> selectedTags = {};
 
-  // Menandai apakah review sedang dikirim ke Django.
+  // Mencegah pengiriman ulasan berulang.
   bool isSubmitting = false;
 
-  // Daftar tag yang dapat dipilih pengguna.
+  // Daftar pilihan tag ulasan.
   final List<String> tags = [
     'Roti segar',
     'Porsi banyak',
@@ -33,68 +34,61 @@ class _ReviewPageState extends State<ReviewPage> {
     'Worth it',
   ];
 
-  // Fungsi untuk mengirim rating dan komentar ke Django API.
+  // Menampilkan notifikasi kepada pengguna.
+  void showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  // Mengirim ulasan ke Django melalui ReviewService.
   Future<void> submitReview() async {
-    // Memastikan pengguna sudah memilih rating dan mengisi komentar.
-    if (rating == 0 || commentController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Isi rating dan komentar terlebih dahulu'),
-        ),
-      );
+    if (isSubmitting) return;
+
+    final comment = commentController.text.trim();
+
+    // Validasi rating dan komentar.
+    if (rating < 1 || rating > 5) {
+      showMessage('Pilih rating terlebih dahulu.');
       return;
     }
 
-    // Mengambil sesi login pengguna untuk autentikasi API.
-    final request = context.read<CookieRequest>();
+    if (comment.isEmpty) {
+      showMessage('Isi komentar terlebih dahulu.');
+      return;
+    }
 
-    // Menandai bahwa proses pengiriman sedang berlangsung.
+    // Mengambil sesi login pengguna.
+    final request = context.read<CookieRequest>();
+    final service = ReviewService(request);
+
     setState(() {
       isSubmitting = true;
     });
 
     try {
-      // Mengirim rating dan komentar berdasarkan ID pesanan.
-      final response = await request.postJson(
-        '$baseUrl/review/api/create/${widget.orderId}/',
-        jsonEncode({
-          'rating': rating,
-          'comment': commentController.text.trim(),
-        }),
+      // Mengirim rating, komentar, dan tag berdasarkan ID pesanan.
+      final success = await service.createReview(
+        orderId: widget.order.id,
+        rating: rating,
+        comment: comment,
+        tags: selectedTags.toList(),
       );
 
       if (!mounted) return;
 
-      // Menampilkan pesan sukses dan kembali ke detail pesanan.
-      if (response['success'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Review berhasil dikirim!'),
-          ),
-        );
-
-        Navigator.pop(context);
+      // Kembali ke detail pesanan jika berhasil.
+      if (success) {
+        showMessage('Review berhasil dikirim!');
+        Navigator.pop(context, true);
       } else {
-        // Menampilkan pesan kesalahan dari Django.
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${response['error'] ?? 'Gagal mengirim review'}',
-            ),
-          ),
-        );
+        showMessage('Gagal mengirim review.');
       }
-    } catch (e) {
-      // Menangani kesalahan koneksi atau pengiriman data.
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Terjadi kesalahan: $e'),
-        ),
-      );
+    } catch (_) {
+      showMessage('Terjadi kesalahan saat mengirim review.');
     } finally {
-      // Mengaktifkan kembali tombol setelah pengiriman selesai.
       if (mounted) {
         setState(() {
           isSubmitting = false;
@@ -103,7 +97,7 @@ class _ReviewPageState extends State<ReviewPage> {
     }
   }
 
-  // Membersihkan controller ketika halaman ditutup.
+  // Membersihkan controller saat halaman ditutup.
   @override
   void dispose() {
     commentController.dispose();
@@ -112,48 +106,39 @@ class _ReviewPageState extends State<ReviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Warna utama yang digunakan pada halaman Review.
-    const green = Color(0xFF006B41);
-    const orange = Color(0xFFFF7918);
+    // Warna utama sesuai desain Figma.
+    const green = kPrimaryGreen;
+    const orange = kBadgeOrange;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FF),
+      backgroundColor: kSurfaceSoft,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             children: [
-              // Header halaman Review.
+              // Header halaman.
               const Text(
                 'Beri Ulasan',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 24),
 
-              // Kartu informasi pesanan dan formulir ulasan.
+              // Kartu informasi pesanan dan form ulasan.
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: const Color(0xFFE5E7EB),
-                  ),
+                  border: Border.all(color: const Color(0xFFE5E7EB)),
                 ),
                 child: Column(
                   children: [
-                    // Menampilkan informasi bahwa pesanan selesai.
                     const CircleAvatar(
                       backgroundColor: Color(0xFFE8F7F0),
-                      child: Icon(
-                        Icons.check_circle,
-                        color: green,
-                      ),
+                      child: Icon(Icons.check_circle, color: green),
                     ),
 
                     const SizedBox(height: 12),
@@ -168,10 +153,10 @@ class _ReviewPageState extends State<ReviewPage> {
 
                     const SizedBox(height: 8),
 
-                    // Informasi restoran dan paket masih berupa contoh UI.
-                    const Text(
-                      'The Daily Knead Bakery',
-                      style: TextStyle(
+                    // Informasi restoran dan paket pesanan.
+                    Text(
+                      widget.order.restoran,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -179,9 +164,9 @@ class _ReviewPageState extends State<ReviewPage> {
 
                     const SizedBox(height: 8),
 
-                    const Text(
-                      '1x Mystery Sweet Pastry Box',
-                      style: TextStyle(color: Colors.grey),
+                    Text(
+                      '${widget.order.jumlah}x ${widget.order.namaPaket}',
+                      style: const TextStyle(color: Colors.grey),
                     ),
 
                     const SizedBox(height: 24),
@@ -190,7 +175,7 @@ class _ReviewPageState extends State<ReviewPage> {
 
                     const SizedBox(height: 10),
 
-                    // Rating bintang interaktif dari 1 sampai 5.
+                    // Pemilihan rating bintang 1 sampai 5.
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(5, (index) {
@@ -211,7 +196,6 @@ class _ReviewPageState extends State<ReviewPage> {
                       }),
                     ),
 
-                    // Menampilkan nilai rating yang dipilih.
                     Text(
                       rating == 0 ? 'Pilih rating' : '$rating dari 5 bintang',
                       style: const TextStyle(
@@ -222,7 +206,7 @@ class _ReviewPageState extends State<ReviewPage> {
 
                     const SizedBox(height: 20),
 
-                    // Pilihan tag ulasan yang dapat dipilih lebih dari satu.
+                    // Pilihan tag yang dapat dipilih lebih dari satu.
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -249,7 +233,7 @@ class _ReviewPageState extends State<ReviewPage> {
 
                     const SizedBox(height: 24),
 
-                    // Kolom untuk menulis komentar ulasan.
+                    // Kolom komentar pengguna.
                     TextField(
                       controller: commentController,
                       maxLines: 4,
@@ -269,7 +253,7 @@ class _ReviewPageState extends State<ReviewPage> {
 
               const SizedBox(height: 20),
 
-              // Tombol untuk mengirim ulasan ke Django API.
+              // Tombol submit dan indikator loading.
               SizedBox(
                 width: double.infinity,
                 height: 48,
@@ -278,14 +262,15 @@ class _ReviewPageState extends State<ReviewPage> {
                     backgroundColor: green,
                     foregroundColor: Colors.white,
                   ),
-
-                  // Mencegah pengiriman berulang saat loading.
                   onPressed: isSubmitting ? null : submitReview,
-
-                  // Menampilkan loading selama proses pengiriman.
                   child: isSubmitting
-                      ? const CircularProgressIndicator(
-                          color: Colors.white,
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
                         )
                       : const Text('Kirim ulasan'),
                 ),
@@ -293,7 +278,7 @@ class _ReviewPageState extends State<ReviewPage> {
 
               const SizedBox(height: 12),
 
-              // Tombol untuk kembali ke halaman detail pesanan.
+              // Kembali ke halaman detail pesanan.
               TextButton(
                 onPressed: isSubmitting
                     ? null

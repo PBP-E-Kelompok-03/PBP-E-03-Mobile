@@ -103,6 +103,13 @@ class FoodService {
     throw Exception(errorMessage(response));
   }
 
+  static Map<String, dynamic> _asMap(dynamic response) {
+    if (response is Map) {
+      return Map<String, dynamic>.from(response);
+    }
+    return {'status': false, 'error': errorMessage(response)};
+  }
+
   static Future<Map<String, dynamic>> createRestaurant(
     CookieRequest request,
     Map<String, dynamic> payload,
@@ -111,7 +118,7 @@ class FoodService {
       '$baseUrl/food/api/restaurants/create/',
       jsonEncode(payload),
     );
-    return Map<String, dynamic>.from(response as Map);
+    return _asMap(response);
   }
 
   static Future<Map<String, dynamic>> editRestaurant(
@@ -123,7 +130,7 @@ class FoodService {
       '$baseUrl/food/api/restaurants/$restaurantId/edit/',
       jsonEncode(payload),
     );
-    return Map<String, dynamic>.from(response as Map);
+    return _asMap(response);
   }
 
   static Future<Map<String, dynamic>> deleteRestaurant(
@@ -134,7 +141,7 @@ class FoodService {
       '$baseUrl/food/api/restaurants/$restaurantId/delete/',
       jsonEncode({}),
     );
-    return Map<String, dynamic>.from(response as Map);
+    return _asMap(response);
   }
 
   static Future<Map<String, dynamic>> createSurpriseBox(
@@ -146,7 +153,7 @@ class FoodService {
       '$baseUrl/food/api/restaurants/$restaurantId/boxes/create/',
       jsonEncode(payload),
     );
-    return Map<String, dynamic>.from(response as Map);
+    return _asMap(response);
   }
 
   static Future<Map<String, dynamic>> editSurpriseBox(
@@ -158,7 +165,7 @@ class FoodService {
       '$baseUrl/food/api/boxes/$boxId/edit/',
       jsonEncode(payload),
     );
-    return Map<String, dynamic>.from(response as Map);
+    return _asMap(response);
   }
 
   static Future<Map<String, dynamic>> deleteSurpriseBox(
@@ -169,6 +176,6 @@ class FoodService {
       '$baseUrl/food/api/boxes/$boxId/delete/',
       jsonEncode({}),
     );
-    return Map<String, dynamic>.from(response as Map);
+    return _asMap(response);
   }
 }

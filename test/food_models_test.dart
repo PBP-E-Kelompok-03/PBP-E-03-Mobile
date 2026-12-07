@@ -129,4 +129,18 @@ void main() {
       expect(tryDecodeBase64Image(null), isNull);
     });
   });
+
+  group('resolveNetworkImageUrl', () {
+    test('routes external URLs through Django proxy only on web', () {
+      const external = 'https://i.pinimg.com/736x/sample.jpg';
+      expect(resolveNetworkImageUrl(external, isWeb: false), external);
+
+      final proxied = resolveNetworkImageUrl(external, isWeb: true);
+      expect(proxied, startsWith('$baseUrl/food/api/proxy-image/?url='));
+      expect(Uri.parse(proxied).queryParameters['url'], external);
+
+      const sameOrigin = '$baseUrl/static/images/logo.png';
+      expect(resolveNetworkImageUrl(sameOrigin, isWeb: true), sameOrigin);
+    });
+  });
 }

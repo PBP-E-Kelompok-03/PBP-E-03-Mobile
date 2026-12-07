@@ -17,28 +17,74 @@ Proyek Akhir Semester - Pemrograman Berbasis Platform (CSGE602022), Fasilkom UI,
 
 **Dibuang Sayang** menghubungkan mitra restoran yang punya stok makanan berlebih dengan pembeli yang ingin makanan berkualitas dengan harga hemat. Pembeli memilih *surprise box*, melakukan reservasi, lalu mengambil pesanan di restoran memakai kode pickup. Mitra restoran menerima atau menolak pesanan dan memverifikasi kode pickup saat pembeli datang.
 
+## Tautan
+
+| Keperluan | Tautan |
+| :--- | :--- |
+| Situs web (PWS) | https://dyah-zhafira-dibuang-sayang.pws.cs.ui.ac.id |
+| Repositori Django | https://github.com/PBP-E-Kelompok-03/PBP-E-Kelompok-03 |
+| Desain Figma | [Desain Figma - Dibuang Sayang Mobile](https://www.figma.com/design/48fKP28TcBghHzKF3TTgqu/PBP-Mobile?node-id=0-1&t=NBzfGPNA8b5vOkBU-1) |
+| APK (Bitrise / GitHub Release) | TODO: isi setelah build rilis |
+
 ## Modul dan Pembagian Kerja
 
 | Modul | Anggota | Cakupan di aplikasi mobile |
 | :--- | :--- | :--- |
-| Food & Restaurant | Kapitra Fachriza Utomo | Daftar restoran dan surprise box |
-| Location & Map | Muhammad Akbar Rinaldy | Peta lokasi restoran |
-| Pick up / Order (+ Accounts) | Dyah Zhafira Wibowo | Login, registrasi, pilih box, checkout, voucher kode pickup, riwayat pesanan, kelola pesanan masuk (mitra) |
-| Review / Rating | Khansa Nathania Khairunnisa | Rating dan ulasan restoran |
+| Food & Restaurant | Kapitra Fachriza Utomo | Daftar restoran, detail restoran, surprise box, mode mitra (CRUD) |
+| Location & Map | Muhammad Akbar Rinaldy | Peta lokasi restoran, filter, lokasi perangkat, navigasi eksternal |
+| Pick up / Order (+ Accounts) | Dyah Zhafira Wibowo | Login, registrasi, pilih box, checkout 3 langkah, voucher kode pickup, riwayat pesanan, kelola pesanan masuk (mitra) |
+| Review / Rating | Khansa Nathania Khairunnisa | Rating, ulasan, tag, balasan mitra |
 
 ## Peran Pengguna
 
-- **Pembeli**: login atau daftar, memilih surprise box, memesan, melihat voucher dan kode pickup, membatalkan pesanan yang masih pending.
-- **Mitra Restoran**: melihat pesanan masuk ke restorannya, menerima atau menolak pesanan, dan menyelesaikan pesanan dengan mencocokkan kode pickup.
+- **Pembeli**: login atau daftar, memilih surprise box, memesan, melihat voucher dan kode pickup, membatalkan pesanan yang masih pending, memberi ulasan setelah pesanan selesai.
+- **Mitra Restoran**: mengelola restoran dan box, melihat pesanan masuk, menerima atau menolak pesanan, menyelesaikan pesanan dengan mencocokkan kode pickup, membalas ulasan.
+
+## Dataset
+
+Data restoran dan surprise box dibuat oleh kelompok sebagai data awal di database situs Django (PWS), lalu dimutakhirkan lewat aplikasi web maupun mobile. TODO: tuliskan sumber data awal jika memakai dataset eksternal.
+
+## Arsitektur Aplikasi
+
+```
+lib/
+  core/        tema (satu palet warna), formatters, status pesanan, helper UI dan pesan error
+  models/      model Dart hasil pemetaan JSON (Order, Box, Restaurant, Review)
+  providers/   state bersama (OrderProvider)
+  services/    akses API per modul (FoodService, ReviewService) dan cache offline
+  screens/     halaman
+  widgets/     widget kustom yang dipakai ulang
+  features/    modul mandiri (location_map: models, services, logic, widgets)
+  config.dart  baseUrl dan ekspor core
+```
+
+- **State management**: `provider`. `CookieRequest` dibagikan lewat `Provider`, state pesanan lewat `OrderProvider` (`ChangeNotifier`).
+- **Autentikasi**: sesi (cookie) lewat `pbp_django_auth`, sama dengan situs web Django, sehingga akun yang sama bisa dipakai di web dan mobile.
+- **Navigasi**: `Navigator` dengan transisi halaman yang sama di semua platform (diatur di `AppTheme`).
+- **Tema**: satu palet hijau dan oranye mengikuti desain Figma, didefinisikan di `lib/core/app_theme.dart` dan dipakai semua modul.
+
+### Fitur lanjutan modul Pick up / Order
+
+- Optimistic UI dengan rollback jika server menolak (batal, terima, tolak).
+- Cache offline: daftar pesanan terakhir tetap tampil saat jaringan terputus, disimpan per akun.
+- Pencarian dengan debounce, filter status, geser untuk membatalkan pesanan.
+- Checkout multi-langkah (`Stepper`).
+- Tampilan dua panel otomatis pada layar lebar (tablet).
 
 ## Alur Integrasi Data dengan Situs Web (PWS)
 
 Aplikasi tidak menyimpan data sendiri. Semua data berasal dari situs Django (PWS) melalui web service Django REST Framework:
 
-1. Aplikasi Flutter mengirim request HTTP (`CookieRequest` dari paket `pbp_django_auth`) ke endpoint `/api/...` milik situs Django. Sesi login disimpan lewat cookie.
-2. Django memproses request (validasi, aturan stok, cek peran), mengakses database, lalu mengembalikan respons **JSON** lewat serializer DRF.
-3. Aplikasi memetakan JSON ke model Dart (`Box`, `Order`) dan menampilkannya dengan widget (`FutureBuilder`, `ListView`, dan lainnya).
-4. Aksi pengguna (pesan, batalkan, terima, selesaikan) memanggil endpoint `POST` secara asinkron, lalu tampilan diperbarui. Data yang berubah di aplikasi ikut berubah di situs web, begitu juga sebaliknya.
+1. Aplikasi Flutter mengirim request HTTP (`CookieRequest`) ke endpoint milik situs Django. Sesi login disimpan lewat cookie.
+2. Django memproses request (validasi, aturan stok, cek peran), mengakses database, lalu mengembalikan respons **JSON**.
+3. Aplikasi memetakan JSON ke model Dart dan menampilkannya dengan widget.
+4. Aksi pengguna (pesan, batalkan, terima, selesaikan, ulas) memanggil endpoint `POST` secara asinkron. Data yang berubah di aplikasi ikut berubah di situs web, begitu juga sebaliknya.
+
+### Kontrak API
+
+- Respons sukses berupa JSON. Daftar dibungkus kunci modul (`restaurants`, `reviews`) atau berupa list langsung (`orders`, `boxes`).
+- Respons gagal membawa pesan pada kunci `error`, `message`, atau `detail`. Seluruh aplikasi membaca pesan ini lewat satu helper, `errorMessage()` di `lib/core/ui_helpers.dart`, sehingga pesan error tampil seragam.
+- Semua modul memakai sesi cookie yang sama dan endpoint `POST` untuk aksi yang mengubah data.
 
 Endpoint modul Pick up / Order:
 
@@ -57,19 +103,38 @@ Endpoint modul Pick up / Order:
 | POST | `/api/order/orders/<id>/reject/` | Mitra menolak pesanan |
 | POST | `/api/order/orders/<id>/complete/` | Mitra menyelesaikan pesanan dengan kode pickup |
 
-## Desain Figma
-
-- [Desain Figma - Dibuang Sayang Mobile](https://www.figma.com/design/48fKP28TcBghHzKF3TTgqu/PBP-Mobile?node-id=0-1&t=NBzfGPNA8b5vOkBU-1)
-
-## Tautan APK
-
-TODO: tambahkan setelah Checkpoint 1.
+Endpoint modul lain: `/food/api/...` (restoran dan box), `/api/review/reviews/...` (ulasan).
 
 ## Menjalankan Aplikasi
 
-1. Jalankan situs Django: `python manage.py runserver` (butuh `10.0.2.2` di `ALLOWED_HOSTS` untuk emulator Android).
-2. Jalankan `flutter pub get`.
-3. Atur `baseUrl` di `lib/config.dart` (`http://10.0.2.2:8000` untuk emulator, atau URL PWS).
-4. `flutter run`.
+1. Pastikan Flutter 3.47.9 (sama dengan CI), lalu jalankan `flutter pub get`.
+2. Untuk memakai server PWS, cukup `flutter run`. `baseUrl` bawaan sudah mengarah ke PWS.
+3. Untuk server lokal: jalankan `python manage.py runserver` (tambahkan `10.0.2.2` ke `ALLOWED_HOSTS`), lalu `flutter run --dart-define=BASE_URL=http://10.0.2.2:8000`.
+4. Tes dan analisis: `flutter analyze` dan `flutter test` (keduanya dijalankan otomatis oleh GitHub Actions).
+5. Build APK: `flutter build apk --release`.
 
-State management memakai `setState` (widget stateful). `provider` hanya dipakai untuk membagikan satu instance `CookieRequest` ke seluruh aplikasi.
+## Alur Git
+
+Setiap anggota bekerja di branch modulnya, lalu digabung ke `main` lewat Pull Request. CI (`flutter analyze` dan `flutter test`) berjalan di setiap PR.
+
+## AI Disclosure
+
+### Modul Pick up Order + Accounts (Dyah Zhafira)
+
+**Tools:** Claude 
+Notes: https://claude.ai/share/bec68e9f-65b5-42dc-95e7-79722b6273a5 
+
+**Tujuan:** membantu memberi template unit test, memeriksa kesesuaian endpoint dan format JSON Flutter dengan Django, merapikan struktur kode modul, serta menyusun checklist rubrik dan draft README.
+
+#### Rangkuman AI
+| # | Bantuan AI | Kekurangan AI |
+| :-- | :--- | :--- |
+| 1 | Checklist tugas dari spesifikasi dan panduan langkah Checkpoint 1 (setup DRF, kerangka Flutter). | Tidak melihat repo Django, sehingga URL endpoint dan struktur response di contoh kode hanya tebakan dan harus disesuaikan manual. |
+| 2 | Review `order_list.dart`, model `Order`, dan `serializers.py`: field FK, pagination, field nullable, Decimal sebagai string, risiko CSRF pada POST. | Tidak menjalankan aplikasi atau tes, jadi temuan berupa analisis kode, bukan hasil uji. |
+| 3 | Contoh kode `Box`, `OrderCard`, `BoxListPage`, `CheckoutPage`, `OrderDetailPage` beserta alur halamannya. | Kode akhir di repo berbeda dari contoh (nama field, penanganan error, tampilan), karena disesuaikan manual dengan backend. |
+| 4 | Audit isi folder repo Flutter: daftar yang sudah dan belum selesai, serta langkah tes APK, GitHub Release, dan Bitrise. | Tidak bisa memverifikasi sisi Django, deploy PWS, maupun konfigurasi Bitrise. |
+
+
+#### Keterbatasan yang masih ada
+- Format JSON antar modul belum sepenuhnya seragam di sisi server (ada yang dibungkus kunci modul, ada yang berupa list langsung).
+

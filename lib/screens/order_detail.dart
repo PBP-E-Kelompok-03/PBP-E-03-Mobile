@@ -18,7 +18,8 @@ class OrderDetailPage extends StatefulWidget {
   /// jadi tidak ada tombol kembali di AppBar.
   final bool embedded;
 
-  const OrderDetailPage({super.key, required this.order, this.embedded = false});
+  const OrderDetailPage(
+      {super.key, required this.order, this.embedded = false});
 
   @override
   State<OrderDetailPage> createState() => _OrderDetailPageState();
@@ -27,13 +28,96 @@ class OrderDetailPage extends StatefulWidget {
 class _OrderDetailPageState extends State<OrderDetailPage> {
   final _kode = TextEditingController();
 
+  // Status ketersediaan review.
+  bool canReview = false;
+  bool isCheckingReview = true;
+  bool reviewCheckFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    checkReviewable();
+  }
+
   @override
   void dispose() {
     _kode.dispose();
     super.dispose();
   }
 
-  Future<void> _action(Order order, String action, {Map<String, dynamic>? body}) async {
+  // Mengecek pesanan yang boleh diberikan ulasan.
+  Future<void> checkReviewable() async {
+    final request = context.read<CookieRequest>();
+
+    if (request.jsonData['role'] != 'buyer') {
+      setState(() {
+        isCheckingReview = false;
+      });
+      return;
+    }
+
+    setState(() {
+      isCheckingReview = true;
+      reviewCheckFailed = false;
+      canReview = false;
+    });
+
+    try {
+      final response = await request.get(
+        '$baseUrl/api/review/reviews/reviewable/',
+      );
+
+      if (!mounted) return;
+
+      if (response is! Map || response['orders'] is! List) {
+        throw Exception('Data pesanan tidak valid');
+      }
+
+      final List orders = response['orders'];
+
+      setState(() {
+        canReview = orders.any(
+          (item) => item['order_id'] == widget.order.id,
+        );
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        canReview = false;
+        reviewCheckFailed = true;
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          isCheckingReview = false;
+        });
+      }
+    }
+  }
+
+// Membuka form review dan mengecek ulang setelah kembali.
+  Future<void> openReview(Order order) async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReviewPage(order: order),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (result == true) {
+      setState(() {
+        canReview = false;
+      });
+    }
+
+    await checkReviewable();
+  }
+
+  Future<void> _action(Order order, String action,
+      {Map<String, dynamic>? body}) async {
     final provider = context.read<OrderProvider>();
     final request = context.read<CookieRequest>();
     final result = await provider.perform(request, order, action, body: body);
@@ -101,7 +185,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             children: [
               Expanded(
                 child: Text(order.namaPaket,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                    style: const TextStyle(
+                        fontSize: 22, fontWeight: FontWeight.bold)),
               ),
               StatusChip(status: status),
             ],
@@ -114,9 +199,11 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           Text('Pembeli: ${order.pembeli}'),
           Text('Jumlah: ${order.jumlah} box'),
           Text('Total: ${rupiah(order.total)}'),
-          Text('Berlaku sampai: ${order.kedaluwarsaPada.toString().substring(0, 16)}'),
+          Text(
+              'Berlaku sampai: ${order.kedaluwarsaPada.toString().substring(0, 16)}'),
           const SizedBox(height: 16),
-          if (isBuyer) VoucherCard(code: order.kodePickup, restoran: order.restoran),
+          if (isBuyer)
+            VoucherCard(code: order.kodePickup, restoran: order.restoran),
           const SizedBox(height: 16),
           if (isBuyer && status == 'pending')
             OutlinedButton(
@@ -155,7 +242,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               controller: _kode,
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
-                  labelText: 'Kode pickup pembeli', border: OutlineInputBorder()),
+                  labelText: 'Kode pickup pembeli',
+                  border: OutlineInputBorder()),
             ),
             const SizedBox(height: 8),
             FilledButton(
@@ -163,18 +251,36 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               child: const Text('Selesaikan Pesanan'),
             ),
           ],
-          if (isBuyer && status == 'completed')
-            FilledButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ReviewPage(orderId: order.id),
-                  ),
-                );
-              },
-              child: const Text('Beri Ulasan'),
-            ),
+          // Ulasan hanya dapat diberikan setelah pesanan selesai.
+          if (isBuyer && status == 'completed') ...[
+            const SizedBox(height: 16),
+            if (isCheckingReview)
+              const Center(
+                child: CircularProgressIndicator(),
+              )
+            else if (reviewCheckFailed)
+              OutlinedButton(
+                onPressed: checkReviewable,
+                child: const Text('Coba lagi'),
+              )
+            else if (canReview)
+              FilledButton(
+                onPressed: busy ? null : () => openReview(order),
+                style: FilledButton.styleFrom(
+                  backgroundColor: kPrimaryGreen,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Kasih Ulasan'),
+              )
+            else
+              const Text(
+                'Pesanan tidak dapat diulas lagi.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: kPrimaryGreen,
+                ),
+              ),
+          ],
         ],
       ),
     );

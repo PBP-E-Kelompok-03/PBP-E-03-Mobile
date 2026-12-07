@@ -1,19 +1,24 @@
+
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../core/app_routes.dart';
 import '../models/box.dart';
 import '../services/food_service.dart';
-import 'checkout.dart';
 
 /// Existing checkout entry, optionally scoped to a verified Food restaurant ID.
 class BoxListPage extends StatefulWidget {
-  const BoxListPage({super.key, this.restaurantId, this.initialBoxes});
+  const BoxListPage({
+    super.key,
+    this.restaurantId,
+    this.initialBoxes,
+  });
 
   final int? restaurantId;
 
-  /// Reuse the map's catalogue on entry; explicit retry fetches fresh data.
+  /// Reuse the map's catalogue on entry; retry fetches fresh data.
   final List<Box>? initialBoxes;
 
   @override
@@ -34,77 +39,120 @@ class _BoxListPageState extends State<BoxListPage> {
   Future<List<Box>> _fetchBoxes({bool useInitial = false}) async {
     final request = context.read<CookieRequest>();
     final restaurantId = widget.restaurantId;
+
     try {
       if (restaurantId == null) {
-        final response = await request.get('$baseUrl/api/order/boxes/');
-        return (response as List).map((json) => Box.fromJson(json)).toList();
+        final response = await request.get(
+          '$baseUrl/api/order/boxes/',
+        );
+
+        return (response as List)
+            .map((json) => Box.fromJson(json))
+            .toList();
       }
-      // The local backend has a list endpoint, but no Food detail JSON route.
+
       final restaurants = await FoodService.fetchRestaurants(
         request,
       ).timeout(const Duration(seconds: 15));
-      final matching = restaurants.where((r) => r.id == restaurantId);
+
+      final matching = restaurants.where(
+        (restaurant) => restaurant.id == restaurantId,
+      );
+
       if (matching.isEmpty) {
         throw const _BoxListFailure(
           'Restoran tidak ditemukan atau sudah tidak tersedia.',
         );
       }
+
       final restaurant = matching.first;
+
       final boxes = useInitial && widget.initialBoxes != null
           ? widget.initialBoxes!
-          : await FoodService.fetchBoxes(request, restaurantId: restaurantId);
+          : await FoodService.fetchBoxes(
+              request,
+              restaurantId: restaurantId,
+            );
+
       _restaurantName = restaurant.nama;
+
       return boxes
           .where((box) => box.restaurantId == restaurantId)
-          .map((box) => box.withRestaurantAddress(restaurant.alamat))
+          .map(
+            (box) => box.withRestaurantAddress(
+              restaurant.alamat,
+            ),
+          )
           .toList();
     } on _BoxListFailure {
       rethrow;
     } catch (_) {
-      throw const _BoxListFailure('Gagal memuat paket. Silakan coba lagi.');
+      throw const _BoxListFailure(
+        'Gagal memuat paket. Silakan coba lagi.',
+      );
     }
   }
 
   Future<void> _checkout(Box box) async {
     if (_openingCheckout) return;
+
     _openingCheckout = true;
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(builder: (_) => CheckoutPage(box: box)),
-    );
-    if (mounted) _openingCheckout = false;
+
+    try {
+      await Navigator.pushNamed(
+        context,
+        AppRoutes.checkout,
+        arguments: box,
+      );
+    } finally {
+      _openingCheckout = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pilih Surprise Box')),
+      appBar: AppBar(
+        title: const Text('Pilih Surprise Box'),
+      ),
       body: SafeArea(
         child: FutureBuilder<List<Box>>(
           future: _future,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(
+                child: CircularProgressIndicator(),
+              );
             }
+
             if (snapshot.hasError) {
+              final error = snapshot.error;
+              final message = error is _BoxListFailure
+                  ? error.message
+                  : 'Gagal memuat paket. Silakan coba lagi.';
+
               return ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
                   Text(
-                    (snapshot.error as _BoxListFailure).message,
+                    message,
                     key: const ValueKey('box-list-error'),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton(
-                    onPressed: () => setState(() {
-                      _future = _fetchBoxes();
-                    }),
+                    onPressed: () {
+                      setState(() {
+                        _future = _fetchBoxes();
+                      });
+                    },
                     child: const Text('Coba lagi'),
                   ),
                 ],
               );
             }
-            final boxes = snapshot.data!;
+
+            final boxes = snapshot.data ?? <Box>[];
+
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -115,7 +163,10 @@ class _BoxListPageState extends State<BoxListPage> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                if (boxes.isEmpty) const Text('Belum ada paket tersedia.'),
+
+                if (boxes.isEmpty)
+                  const Text('Belum ada paket tersedia.'),
+
                 if (widget.restaurantId != null && boxes.isNotEmpty)
                   const Padding(
                     padding: EdgeInsets.only(bottom: 12),
@@ -124,6 +175,7 @@ class _BoxListPageState extends State<BoxListPage> {
                       'Ketersediaan diperiksa kembali saat memesan.',
                     ),
                   ),
+
                 for (final box in boxes)
                   Card(
                     key: ValueKey('food-box-${box.id}'),
@@ -136,8 +188,7 @@ class _BoxListPageState extends State<BoxListPage> {
                         '${rupiah(box.hargaDiskon)} - stok ${box.stok}'
                         '${widget.restaurantId == null ? '' : _pickupLabel(box)}',
                       ),
-                      onTap:
-                          widget.restaurantId == null ||
+                      onTap: widget.restaurantId == null ||
                               box.isAvailableAt(DateTime.now()) != false
                           ? () => _checkout(box)
                           : null,
@@ -151,14 +202,19 @@ class _BoxListPageState extends State<BoxListPage> {
     );
   }
 
-  String _pickupLabel(Box box) => switch (box.isAvailableAt(DateTime.now())) {
-    true => '\nDalam waktu pickup',
-    false => box.stok <= 0 ? '\nStok habis' : '\nDi luar waktu pickup',
-    null => '\nWaktu pickup belum diketahui',
-  };
+  String _pickupLabel(Box box) {
+    return switch (box.isAvailableAt(DateTime.now())) {
+      true => '\nDalam waktu pickup',
+      false => box.stok <= 0
+          ? '\nStok habis'
+          : '\nDi luar waktu pickup',
+      null => '\nWaktu pickup belum diketahui',
+    };
+  }
 }
 
 class _BoxListFailure implements Exception {
   const _BoxListFailure(this.message);
+
   final String message;
 }
