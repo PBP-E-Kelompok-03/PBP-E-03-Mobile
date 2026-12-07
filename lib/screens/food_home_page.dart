@@ -258,33 +258,50 @@ class _FoodHomePageState extends State<FoodHomePage> {
                                 letterSpacing: 0.6,
                               ),
                             ),
-                          ),
-                          SizedBox(width: 4),
-                          Icon(
-                            Icons.keyboard_arrow_down,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: kHeaderDarkGreen,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: kAccentMint.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: const Text(
-                          'Radius 3 km',
-                          style: TextStyle(
-                            color: Color(0xFFCBD5E1),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                          ),
+                            const SizedBox(height: 3),
+                            const Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    'Jakarta & Depok',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: 4),
+                                Icon(
+                                  Icons.keyboard_arrow_down,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: kHeaderDarkGreen,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: kAccentMint.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: const Text(
+                                'Radius 3 km',
+                                style: TextStyle(
+                                  color: Color(0xFFCBD5E1),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -524,6 +541,9 @@ class _FoodHomePageState extends State<FoodHomePage> {
                   decoration: BoxDecoration(
                     color: kHeaderDarkGreen,
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: kAccentMint.withValues(alpha: 0.25),
+                    ),
                   ),
                   child: Text(
                     '$totalStok box tersisa hari ini',

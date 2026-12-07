@@ -126,7 +126,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(mapOpened, isTrue);
 
-    await tester.tap(find.text('Pilih').first);
+    final pilihFinder = find.text('Pilih').first;
+    final verticalScrollable = find
+        .descendant(
+          of: find.byType(FoodHomePage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      pilihFinder,
+      150,
+      scrollable: verticalScrollable,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(pilihFinder);
     await tester.pumpAndSettle();
     expect(selected?.id, 1);
   });
