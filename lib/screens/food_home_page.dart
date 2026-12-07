@@ -19,6 +19,7 @@ typedef RestaurantFetcher = Future<List<Restaurant>> Function(
 
 class FoodHomePage extends StatefulWidget {
   final VoidCallback? onOpenMap;
+  final VoidCallback? onOpenOrders;
   final void Function(Restaurant restaurant)? onSelectRestaurant;
   final VoidCallback? onLogout;
   final RestaurantFetcher? fetcher;
@@ -26,6 +27,7 @@ class FoodHomePage extends StatefulWidget {
   const FoodHomePage({
     super.key,
     this.onOpenMap,
+    this.onOpenOrders,
     this.onSelectRestaurant,
     this.onLogout,
     this.fetcher,
@@ -237,62 +239,72 @@ class _FoodHomePageState extends State<FoodHomePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'LOKASI KAMU',
-                        style: TextStyle(
-                          color: kAccentMint,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      const Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Jakarta & Depok',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: widget.onOpenMap,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'LOKASI KAMU',
                               style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
+                                color: kAccentMint,
+                                fontSize: 10,
                                 fontWeight: FontWeight.bold,
+                                letterSpacing: 0.6,
                               ),
                             ),
-                          ),
-                          SizedBox(width: 4),
-                          Icon(
-                            Icons.keyboard_arrow_down,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0E3D28),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: kAccentMint.withValues(alpha: 0.35),
-                          ),
+                            const SizedBox(height: 3),
+                            const Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    'Jakarta & Depok',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: 4),
+                                Icon(
+                                  Icons.keyboard_arrow_down,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0E3D28),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: kAccentMint.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: const Text(
+                                'Radius 3 km',
+                                style: TextStyle(
+                                  color: Color(0xFFCBD5E1),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        child: const Text(
-                          'Radius 3 km',
-                          style: TextStyle(
-                            color: Color(0xFFCBD5E1),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
                 PopupMenuButton<String>(
@@ -300,6 +312,9 @@ class _FoodHomePageState extends State<FoodHomePage> {
                   onSelected: (value) {
                     if (value == 'my_restaurants') {
                       _openMyRestaurants();
+                    } else if (value == 'orders' &&
+                        widget.onOpenOrders != null) {
+                      widget.onOpenOrders!();
                     } else if (value == 'logout' && widget.onLogout != null) {
                       widget.onLogout!();
                     }
@@ -314,6 +329,18 @@ class _FoodHomePageState extends State<FoodHomePage> {
                                 size: 18, color: kPrimaryGreen),
                             SizedBox(width: 8),
                             Text('Kelola Restoran'),
+                          ],
+                        ),
+                      ),
+                    if (widget.onOpenOrders != null)
+                      const PopupMenuItem<String>(
+                        value: 'orders',
+                        child: Row(
+                          children: [
+                            Icon(Icons.shopping_bag_outlined,
+                                size: 18, color: kInkDark),
+                            SizedBox(width: 8),
+                            Text('Pesanan Saya'),
                           ],
                         ),
                       ),
