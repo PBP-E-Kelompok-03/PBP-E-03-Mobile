@@ -13,16 +13,15 @@ import '../services/food_service.dart';
 import '../widgets/food_image.dart';
 import 'order_detail.dart';
 
-typedef RestaurantDetailFetcher = Future<Restaurant> Function(
-  CookieRequest request,
-  int restaurantId,
-);
+typedef RestaurantDetailFetcher =
+    Future<Restaurant> Function(CookieRequest request, int restaurantId);
 
-typedef OrderSubmitter = Future<Map<String, dynamic>> Function(
-  CookieRequest request,
-  int boxId,
-  int jumlah,
-);
+typedef OrderSubmitter =
+    Future<Map<String, dynamic>> Function(
+      CookieRequest request,
+      int boxId,
+      int jumlah,
+    );
 
 class RestaurantDetailPage extends StatefulWidget {
   final int restaurantId;
@@ -188,8 +187,7 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
       }
 
       final order = Order.fromJson(response);
-      final orderProvider =
-          Provider.of<OrderProvider?>(context, listen: false);
+      final orderProvider = Provider.of<OrderProvider?>(context, listen: false);
       orderProvider?.upsert(order);
 
       Navigator.pushReplacement(
@@ -208,8 +206,10 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
   String _initialsFor(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'DS';
-    final parts =
-        trimmed.split(RegExp(r'[\s._-]+')).where((p) => p.isNotEmpty).toList();
+    final parts = trimmed
+        .split(RegExp(r'[\s._-]+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.length >= 2) {
       return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
     }
@@ -234,9 +234,7 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
     if (restaurant == null && _isLoading) {
       return const Scaffold(
         backgroundColor: kSurfaceSoft,
-        body: Center(
-          child: CircularProgressIndicator(color: kPrimaryGreen),
-        ),
+        body: Center(child: CircularProgressIndicator(color: kPrimaryGreen)),
       );
     }
 
@@ -354,8 +352,10 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
@@ -413,7 +413,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: kMintSoft,
                         borderRadius: BorderRadius.circular(20),
@@ -448,7 +450,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: kHeaderDarkGreen,
                         borderRadius: BorderRadius.circular(20),
@@ -472,10 +476,7 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                         restaurant.alamat,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: kMutedText,
-                          fontSize: 12,
-                        ),
+                        style: const TextStyle(color: kMutedText, fontSize: 12),
                       ),
                     ),
                     if (widget.onOpenMap != null) ...[
@@ -496,8 +497,10 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: kPickupRed,
                     borderRadius: BorderRadius.circular(12),
@@ -530,7 +533,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 5),
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(20),
@@ -574,10 +579,7 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
               style: const TextStyle(color: kPickupRed, fontSize: 12),
             ),
           ),
-          TextButton(
-            onPressed: _loadDetail,
-            child: const Text('Muat ulang'),
-          ),
+          TextButton(onPressed: _loadDetail, child: const Text('Muat ulang')),
         ],
       ),
     );
@@ -704,7 +706,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                     left: 6,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 3),
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: kPrimaryGreen,
                         borderRadius: BorderRadius.circular(20),
@@ -745,7 +749,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: outOfStock
                             ? const Color(0xFFF3F4F6)
@@ -813,15 +819,22 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                                 padding: EdgeInsets.zero,
                                 minimumSize: const Size(30, 30),
                               ),
-                              constraints:
-                                  const BoxConstraints.tightFor(width: 30, height: 30),
-                              icon: const Icon(Icons.remove,
-                                  size: 16, color: kPrimaryGreen),
+                              constraints: const BoxConstraints.tightFor(
+                                width: 30,
+                                height: 30,
+                              ),
+                              icon: const Icon(
+                                Icons.remove,
+                                size: 16,
+                                color: kPrimaryGreen,
+                              ),
                               tooltip: 'Kurangi',
                               onPressed: _decrementQty,
                             ),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
                               child: Text(
                                 '$_selectedQty',
                                 style: const TextStyle(
@@ -837,8 +850,10 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                                 padding: EdgeInsets.zero,
                                 minimumSize: const Size(30, 30),
                               ),
-                              constraints:
-                                  const BoxConstraints.tightFor(width: 30, height: 30),
+                              constraints: const BoxConstraints.tightFor(
+                                width: 30,
+                                height: 30,
+                              ),
                               icon: Icon(
                                 Icons.add,
                                 size: 16,
@@ -847,8 +862,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                                     : Colors.grey,
                               ),
                               tooltip: 'Tambah',
-                              onPressed:
-                                  _selectedQty < maxQty ? _incrementQty : null,
+                              onPressed: _selectedQty < maxQty
+                                  ? _incrementQty
+                                  : null,
                             ),
                           ],
                         ),
@@ -859,7 +875,9 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                           backgroundColor: kPrimaryGreen,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 6),
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
                           minimumSize: const Size(0, 32),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
@@ -938,10 +956,7 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                         ),
                         Text(
                           'Bantu kurangi limbah kemasan sekali pakai',
-                          style: TextStyle(
-                            color: kPrimaryGreen,
-                            fontSize: 11,
-                          ),
+                          style: TextStyle(color: kPrimaryGreen, fontSize: 11),
                         ),
                       ],
                     ),
@@ -979,8 +994,10 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: kMintSoft,
                   borderRadius: BorderRadius.circular(20),
@@ -1177,6 +1194,35 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
               height: 1.35,
             ),
           ),
+
+          // Menampilkan tags ulasan
+          if (review.tags.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: review.tags.map((tag) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: kMintSoft,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    tag,
+                    style: const TextStyle(
+                      color: kPrimaryGreen,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
           if (review.ownerReply.isNotEmpty) ...[
             const SizedBox(height: 8),
             Container(
@@ -1188,10 +1234,7 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
               ),
               child: Text(
                 'Balasan mitra: ${review.ownerReply}',
-                style: const TextStyle(
-                  color: kInkDark,
-                  fontSize: 11.5,
-                ),
+                style: const TextStyle(color: kInkDark, fontSize: 11.5),
               ),
             ),
           ],
@@ -1255,8 +1298,10 @@ class _RestaurantDetailPageState extends State<RestaurantDetailPage> {
               style: FilledButton.styleFrom(
                 backgroundColor: kPrimaryGreen,
                 foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 13,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

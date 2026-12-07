@@ -23,8 +23,6 @@ class _ReviewListPageState extends State<ReviewListPage> {
 
   late Future<List<Review>> _reviews;
 
-  double _averageRating = 0;
-  int _reviewCount = 0;
   bool _isProcessing = false;
 
   @override
@@ -63,14 +61,6 @@ class _ReviewListPageState extends State<ReviewListPage> {
     final reviews = (response['reviews'] as List)
         .map((item) => Review.fromJson(Map<String, dynamic>.from(item as Map)))
         .toList();
-
-    // Backend harus membatasi data berdasarkan restoran mitra.
-    final average = response['rating_avg'];
-    final count = response['review_count'];
-
-    _averageRating = double.tryParse(average.toString()) ?? 0.0;
-
-    _reviewCount = int.tryParse(count.toString()) ?? reviews.length;
 
     return reviews;
   }
@@ -386,6 +376,12 @@ class _ReviewListPageState extends State<ReviewListPage> {
                     buildStars(review.rating),
                     const SizedBox(height: 8),
                     Text(review.comment),
+
+                    if (review.tags.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      buildReviewTags(review),
+                    ],
+
                     const Divider(height: 32),
 
                     // Form balasan mitra.
@@ -471,6 +467,31 @@ class _ReviewListPageState extends State<ReviewListPage> {
   }
 
   // ==================== TAMPILAN ULASAN ====================
+
+  // Menampilkan tags ulasan.
+  Widget buildReviewTags(Review review) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: review.tags.map((tag) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: kMintSoft,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            tag,
+            style: const TextStyle(
+              color: green,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
 
   // Menampilkan balasan dari mitra.
   Widget buildOwnerReply(Review review) {
@@ -594,6 +615,12 @@ class _ReviewListPageState extends State<ReviewListPage> {
             const SizedBox(height: 12),
             Text(review.comment, style: const TextStyle(fontSize: 14)),
 
+            // Menampilkan tags di bawah komentar.
+            if (review.tags.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              buildReviewTags(review),
+            ],
+
             // Menampilkan balasan jika sudah tersedia.
             if (review.hasReply) ...[
               const SizedBox(height: 16),
@@ -646,44 +673,6 @@ class _ReviewListPageState extends State<ReviewListPage> {
     );
   }
 
-  // ==================== RATA-RATA RATING ====================
-
-  // Menampilkan ringkasan rating untuk mitra.
-  Widget buildRatingSummary() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE0E0E0)),
-      ),
-      child: Column(
-        children: [
-          const Text(
-            'Rata-rata Rating',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _averageRating.toStringAsFixed(1),
-            style: const TextStyle(
-              color: green,
-              fontSize: 44,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          buildStars(_averageRating.round().clamp(0, 5).toInt(), size: 28),
-          const SizedBox(height: 8),
-          Text(
-            '$_reviewCount ulasan pelanggan',
-            style: const TextStyle(color: Colors.grey, fontSize: 14),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ==================== EMPTY STATE ====================
 
   // Tampilan ketika pembeli atau mitra belum memiliki ulasan.
@@ -707,7 +696,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
               ),
               const SizedBox(height: 12),
 
-              // Tampilan awal pembeli tetap dipertahankan.
+              // Tampilan awal pembeli.
               Text(
                 isBuyer
                     ? 'Bagikan pengalamanmu setelah menikmati '
@@ -803,9 +792,6 @@ class _ReviewListPageState extends State<ReviewListPage> {
             style: const TextStyle(color: Colors.grey),
           ),
           const SizedBox(height: 20),
-
-          // Ringkasan rating hanya ditampilkan untuk mitra.
-          if (!isBuyer) ...[buildRatingSummary(), const SizedBox(height: 20)],
 
           // Membuat card berdasarkan data ulasan.
           ...reviews.map(buildReviewCard),
