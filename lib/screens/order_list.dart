@@ -5,11 +5,11 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../core/app_routes.dart';
 import '../models/order.dart';
 import '../providers/order_provider.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/order_card.dart';
-import 'box_list.dart';
 import 'order_detail.dart';
 
 class OrderListPage extends StatefulWidget {
@@ -195,10 +195,7 @@ class _OrderListPageState extends State<OrderListPage> {
               setState(() => _selectedId = order.id);
               return;
             }
-            await Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => OrderDetailPage(order: order)),
-            );
+            await Navigator.pushNamed(context, AppRoutes.order, arguments: order);
             if (mounted) _load();
           },
         );
@@ -264,7 +261,7 @@ class _OrderListPageState extends State<OrderListPage> {
       floatingActionButton: isBuyer
           ? FloatingActionButton.extended(
               onPressed: () async {
-                await Navigator.push(context, MaterialPageRoute(builder: (_) => const BoxListPage()));
+                await Navigator.pushNamed(context, AppRoutes.boxes);
                 if (mounted) _load();
               },
               icon: const Icon(Icons.add),

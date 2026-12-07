@@ -3,8 +3,8 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../core/app_routes.dart';
 import '../models/box.dart';
-import 'checkout.dart';
 
 class BoxListPage extends StatelessWidget {
   const BoxListPage({super.key});
@@ -42,10 +42,7 @@ class BoxListPage extends StatelessWidget {
                   title: Text(box.namaPaket),
                   subtitle: Text('${box.restoran}\n${rupiah(box.hargaDiskon)} - stok ${box.stok}'),
                   isThreeLine: true,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => CheckoutPage(box: box)),
-                  ),
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.checkout, arguments: box),
                 ),
               );
             },

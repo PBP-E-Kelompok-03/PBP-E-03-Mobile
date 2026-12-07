@@ -5,10 +5,10 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../core/app_routes.dart';
 import '../models/box.dart';
 import '../models/order.dart';
 import '../providers/order_provider.dart';
-import 'order_detail.dart';
 
 /// Checkout tiga langkah: pilih jumlah, periksa ringkasan, lalu konfirmasi.
 /// Tombol kembali di sistem mundur satu langkah dulu sebelum keluar halaman.
@@ -56,10 +56,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       }
       final order = Order.fromJson(Map<String, dynamic>.from(response as Map));
       context.read<OrderProvider>().upsert(order);
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => OrderDetailPage(order: order)),
-      );
+      Navigator.pushReplacementNamed(context, AppRoutes.order, arguments: order);
     } catch (_) {
       if (mounted) showSnack(context, 'Tidak dapat terhubung ke server. Coba lagi.');
     } finally {

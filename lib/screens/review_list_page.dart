@@ -17,9 +17,9 @@ class ReviewListPage extends StatefulWidget {
 }
 
 class _ReviewListPageState extends State<ReviewListPage> {
-  static const Color green = Color(0xFF006B41);
-  static const Color orange = Color(0xFFFF7918);
-  static const Color background = Color(0xFFF7F9FF);
+  static const Color green = kPrimaryGreen;
+  static const Color orange = kBadgeOrange;
+  static const Color background = kSurfaceSoft;
 
   late Future<List<Review>> _reviews;
 
