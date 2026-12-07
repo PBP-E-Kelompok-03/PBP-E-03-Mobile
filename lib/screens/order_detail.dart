@@ -267,7 +267,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               FilledButton(
                 onPressed: busy ? null : () => openReview(order),
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF006B41),
+                  backgroundColor: kPrimaryGreen,
                   foregroundColor: Colors.white,
                 ),
                 child: const Text('Kasih Ulasan'),
@@ -277,7 +277,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 'Pesanan tidak dapat diulas lagi.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF006B41),
+                  color: kPrimaryGreen,
                 ),
               ),
           ],

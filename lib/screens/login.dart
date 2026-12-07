@@ -3,9 +3,8 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../core/app_routes.dart';
 import '../providers/order_provider.dart';
-import 'home.dart';
-import 'register.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -33,7 +32,7 @@ class _LoginPageState extends State<LoginPage> {
       if (request.loggedIn) {
         await context.read<OrderProvider>().startSession(_username.text.trim());
         if (!mounted) return;
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomePage()));
+        Navigator.pushReplacementNamed(context, AppRoutes.home);
       } else {
         showSnack(context, errorMessage(response));
       }
@@ -83,7 +82,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               TextButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterPage())),
+                onPressed: () => Navigator.pushNamed(context, AppRoutes.register),
                 child: const Text('Belum punya akun? Daftar'),
               ),
             ],

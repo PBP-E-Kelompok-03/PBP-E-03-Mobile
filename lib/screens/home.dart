@@ -3,10 +3,10 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../core/app_routes.dart';
 import '../features/location_map/location_map_page.dart';
 import '../providers/order_provider.dart';
 import 'food_home_page.dart';
-import 'login.dart';
 import 'order_list.dart';
 import 'review_list_page.dart';
 
@@ -26,8 +26,7 @@ class _HomePageState extends State<HomePage> {
     await request.logout('$baseUrl/api/auth/logout/');
     if (!mounted) return;
     context.read<OrderProvider>().clear();
-    Navigator.pushReplacement(
-        context, MaterialPageRoute(builder: (_) => const LoginPage()));
+    Navigator.pushReplacementNamed(context, AppRoutes.login);
   }
 
   @override

@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'config.dart';
 import 'providers/order_provider.dart';
-import 'screens/login.dart';
+import 'core/app_routes.dart';
 import 'services/order_cache.dart';
 
 void main() => runApp(const MyApp());
@@ -23,7 +23,8 @@ class MyApp extends StatelessWidget {
         title: 'Dibuang Sayang',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        home: const LoginPage(),
+        initialRoute: AppRoutes.login,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
       ),
     );
   }
