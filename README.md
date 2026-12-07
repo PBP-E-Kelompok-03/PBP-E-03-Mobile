@@ -40,9 +40,13 @@ Proyek Akhir Semester - Pemrograman Berbasis Platform (CSGE602022), Fasilkom UI,
 - **Pembeli**: login atau daftar, memilih surprise box, memesan, melihat voucher dan kode pickup, membatalkan pesanan yang masih pending, memberi ulasan setelah pesanan selesai.
 - **Mitra Restoran**: mengelola restoran dan box, melihat pesanan masuk, menerima atau menolak pesanan, menyelesaikan pesanan dengan mencocokkan kode pickup, membalas ulasan.
 
-## Dataset
+## Dataset (Dummy Data)
 
-Data restoran dan surprise box dibuat oleh kelompok sebagai data awal di database situs Django (PWS), lalu dimutakhirkan lewat aplikasi web maupun mobile. TODO: tuliskan sumber data awal jika memakai dataset eksternal.
+Aplikasi mobile tidak menyimpan data sendiri, sehingga dummy data berada di repositori Django:
+
+- [fixtures/dummy_data.json](https://github.com/PBP-E-Kelompok-03/PBP-E-Kelompok-03/blob/main/fixtures/dummy_data.json): dataset awal.
+- [fixtures/dummy_data_sample.json](https://github.com/PBP-E-Kelompok-03/PBP-E-Kelompok-03/blob/main/fixtures/dummy_data_sample.json): contoh data.
+- `python manage.py seed_food` dan `python manage.py seed_demo`: perintah untuk mengisi database.
 
 ## Arsitektur Aplikasi
 

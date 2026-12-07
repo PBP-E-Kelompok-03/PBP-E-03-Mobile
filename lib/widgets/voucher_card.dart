@@ -17,7 +17,7 @@ class VoucherCard extends StatelessWidget {
       child: InkWell(
         onTap: () async {
           await Clipboard.setData(ClipboardData(text: code));
-          if (context.mounted) showSnack(context, 'Kode pickup disalin.');
+          if (context.mounted) showSnack(context, 'Kode pickup disalin.', type: SnackType.success);
         },
         child: Column(
           children: [

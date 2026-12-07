@@ -131,6 +131,7 @@ class _SurpriseBoxFormPageState extends State<SurpriseBoxFormPage> {
               (_isEdit
                   ? 'Paket berhasil diperbarui.'
                   : 'Surprise Box berhasil ditambahkan.'),
+          type: SnackType.success,
         );
         Navigator.pop(context, true);
       } else {

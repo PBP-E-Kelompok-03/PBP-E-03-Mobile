@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -134,9 +133,12 @@ class _BoxListPageState extends State<BoxListPage> {
               return ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
+                  const Icon(Icons.wifi_off, size: 56, color: Colors.grey),
+                  const SizedBox(height: 12),
                   Text(
                     message,
                     key: const ValueKey('box-list-error'),
+                    textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton(

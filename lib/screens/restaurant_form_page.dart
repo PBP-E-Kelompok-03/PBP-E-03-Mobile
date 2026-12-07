@@ -170,6 +170,7 @@ class _RestaurantFormPageState extends State<RestaurantFormPage> {
               (_isEdit
                   ? 'Restoran berhasil diperbarui.'
                   : 'Restoran berhasil ditambahkan.'),
+          type: SnackType.success,
         );
         Navigator.pop(context, true);
       } else {

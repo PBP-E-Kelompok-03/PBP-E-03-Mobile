@@ -133,6 +133,7 @@ class _MyRestaurantsPageState extends State<MyRestaurantsPage> {
         showSnack(
           context,
           response['message']?.toString() ?? 'Restoran telah dihapus.',
+          type: SnackType.success,
         );
         await _loadMyRestaurants();
       } else {
@@ -168,6 +169,7 @@ class _MyRestaurantsPageState extends State<MyRestaurantsPage> {
         showSnack(
           context,
           response['message']?.toString() ?? 'Paket telah dihapus.',
+          type: SnackType.success,
         );
         await _loadMyRestaurants();
       } else {

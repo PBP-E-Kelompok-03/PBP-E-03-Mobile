@@ -9,6 +9,7 @@ import '../core/app_routes.dart';
 import '../models/order.dart';
 import '../providers/order_provider.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/offline_view.dart';
 import '../widgets/order_card.dart';
 import 'order_detail.dart';
 
@@ -86,7 +87,10 @@ class _OrderListPageState extends State<OrderListPage> {
     final result = await context
         .read<OrderProvider>()
         .perform(context.read<CookieRequest>(), order, 'cancel');
-    if (mounted) showSnack(context, result.message);
+    if (mounted) {
+      showSnack(context, result.message,
+          type: result.success ? SnackType.success : SnackType.error);
+    }
     // Kartu tidak dihapus oleh Dismissible: provider yang mengubah statusnya,
     // jadi kartu otomatis kehilangan geser-untuk-batal saat status berubah.
     return false;
@@ -166,7 +170,7 @@ class _OrderListPageState extends State<OrderListPage> {
     if (all.isEmpty) {
       if (stillLoading) return const Center(child: CircularProgressIndicator());
       if (provider.error != null) {
-        return _message('${provider.error}\nTarik ke bawah untuk mencoba lagi.');
+        return OfflineView(message: provider.error!, onRetry: _load);
       }
       return _message('Belum ada pesanan.');
     }
