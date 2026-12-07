@@ -8,6 +8,7 @@ import '../config.dart';
 import '../models/restaurant.dart';
 import '../services/food_service.dart';
 import '../widgets/food_image.dart';
+import 'my_restaurants_page.dart';
 import 'restaurant_detail_page.dart';
 
 typedef RestaurantFetcher = Future<List<Restaurant>> Function(
@@ -163,6 +164,16 @@ class _FoodHomePageState extends State<FoodHomePage> {
     }
   }
 
+  Future<void> _openMyRestaurants() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const MyRestaurantsPage()),
+    );
+    if (mounted) {
+      _loadRestaurants();
+    }
+  }
+
   void _resetFilters() {
     _searchController.clear();
     setState(() {
@@ -175,6 +186,7 @@ class _FoodHomePageState extends State<FoodHomePage> {
   @override
   Widget build(BuildContext context) {
     final request = context.watch<CookieRequest>();
+    final isPartner = request.jsonData['role'] == 'partner';
     final filtered = _filteredRestaurants;
     final totalStok = _restaurants.fold<int>(0, (sum, r) => sum + r.totalStok);
     final filteredStok = filtered.fold<int>(0, (sum, r) => sum + r.totalStok);
@@ -183,7 +195,7 @@ class _FoodHomePageState extends State<FoodHomePage> {
       color: kSurfaceSoft,
       child: Column(
         children: [
-          _buildHeader(request),
+          _buildHeader(request, isPartner: isPartner),
           Expanded(
             child: RefreshIndicator(
               color: kPrimaryGreen,
@@ -191,6 +203,10 @@ class _FoodHomePageState extends State<FoodHomePage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
+                  if (isPartner) ...[
+                    _buildPartnerBanner(),
+                    const SizedBox(height: 14),
+                  ],
                   _buildFilterChips(),
                   const SizedBox(height: 16),
                   _buildPromoBanner(totalStok, _restaurants.length),
@@ -207,7 +223,7 @@ class _FoodHomePageState extends State<FoodHomePage> {
     );
   }
 
-  Widget _buildHeader(CookieRequest request) {
+  Widget _buildHeader(CookieRequest request, {required bool isPartner}) {
     final initials = _userInitials(request);
     return Container(
       color: kHeaderDarkGreen,
@@ -282,11 +298,25 @@ class _FoodHomePageState extends State<FoodHomePage> {
                 PopupMenuButton<String>(
                   tooltip: 'Menu akun',
                   onSelected: (value) {
-                    if (value == 'logout' && widget.onLogout != null) {
+                    if (value == 'my_restaurants') {
+                      _openMyRestaurants();
+                    } else if (value == 'logout' && widget.onLogout != null) {
                       widget.onLogout!();
                     }
                   },
                   itemBuilder: (context) => [
+                    if (isPartner)
+                      const PopupMenuItem<String>(
+                        value: 'my_restaurants',
+                        child: Row(
+                          children: [
+                            Icon(Icons.storefront_outlined,
+                                size: 18, color: kPrimaryGreen),
+                            SizedBox(width: 8),
+                            Text('Kelola Restoran'),
+                          ],
+                        ),
+                      ),
                     const PopupMenuItem<String>(
                       value: 'logout',
                       child: Row(
@@ -366,6 +396,64 @@ class _FoodHomePageState extends State<FoodHomePage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPartnerBanner() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: kPrimaryGreen.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: const BoxDecoration(
+              color: kMintSoft,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.storefront, color: kPrimaryGreen, size: 20),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Mode Mitra Restoran',
+                  style: TextStyle(
+                    color: kInkDark,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  'Kelola gerai dan paket Surprise Box kamu',
+                  style: TextStyle(color: kMutedText, fontSize: 11.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: kPrimaryGreen,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              minimumSize: const Size(0, 34),
+            ),
+            onPressed: _openMyRestaurants,
+            child: const Text(
+              'Kelola Restoran',
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
       ),
     );
   }
