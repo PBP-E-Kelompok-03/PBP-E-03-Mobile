@@ -13,6 +13,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'location_map_fixtures.dart';
+import 'location_map_food_fixtures.dart';
 import 'location_map_location_fakes.dart';
 
 Future<FakeMapRequest> mountGpsMap(
@@ -74,6 +75,13 @@ Future<FakeMapRequest> mountGpsMap(
         appBar: AppBar(title: const Text('Peta Restoran')),
         body: LocationMapPage(
           service: LocationMapService(request),
+          // Existing GPS fixtures have matching per-box prices and pickup data.
+          boxFetcher: (_) async => [
+            foodBox(id: 1, restaurantId: 1, price: 15000),
+            foodBox(id: 2, restaurantId: 2, price: 25000),
+            foodBox(id: 3, restaurantId: 3, price: 10000),
+            foodBox(id: 4, restaurantId: 4, price: 0),
+          ],
           locationService: DeviceLocationService(platform: platform),
           navigationService: ExternalNavigationService(
             launcher: (_) async => true,

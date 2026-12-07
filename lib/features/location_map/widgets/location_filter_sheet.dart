@@ -74,7 +74,7 @@ class _LocationFilterSheetState extends State<LocationFilterSheet> {
               ),
             ],
             const SizedBox(height: 20),
-            Text('Harga minimum restoran', style: textTheme.titleMedium),
+            Text('Batas harga', style: textTheme.titleMedium),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -111,14 +111,15 @@ class _LocationFilterSheetState extends State<LocationFilterSheet> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Harga minimum dan ketersediaan berlaku pada restoran; '
-              'belum memastikan satu paket makanan yang sama.',
+              'Saat mencari makanan, harga, stok, dan waktu pickup diperiksa '
+              'pada paket yang sama. Tanpa kata kunci, harga mengikuti harga '
+              'minimum restoran.',
             ),
             const SizedBox(height: 20),
             FilledButton(
               key: const ValueKey('apply-map-filters'),
               style: FilledButton.styleFrom(
-                backgroundColor: kGreen,
+                backgroundColor: kPrimaryGreen,
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.pop(
