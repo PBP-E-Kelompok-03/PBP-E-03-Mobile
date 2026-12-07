@@ -4,8 +4,52 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 import '../config.dart';
 import '../models/restaurant.dart';
+import '../models/box.dart';
 
 class FoodService {
+  /// Active boxes from the existing Food API, joined by restaurant_id.
+  /// Fail explicitly on an invalid catalogue rather than inventing zero prices.
+  static Future<List<Box>> fetchBoxes(
+    CookieRequest request, {
+    int? restaurantId,
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    final uri = Uri.parse('$baseUrl/food/api/boxes/').replace(
+      queryParameters: restaurantId == null
+          ? null
+          : {'restaurant_id': '$restaurantId'},
+    );
+    final response = await request.get(uri.toString()).timeout(timeout);
+    if (response is! Map || response['surprise_boxes'] is! List) {
+      throw const FormatException('Respons paket makanan tidak valid.');
+    }
+    final result = <Box>[];
+    final ids = <int>{};
+    for (final row in response['surprise_boxes'] as List) {
+      if (row is! Map<String, dynamic>) {
+        throw const FormatException('Data paket makanan tidak valid.');
+      }
+      final box = Box.fromJson(row);
+      if (box.id <= 0 ||
+          box.restaurantId == null ||
+          box.restaurantId! <= 0 ||
+          box.namaPaket.trim().isEmpty ||
+          box.stok < 0 ||
+          !box.hargaDiskon.isFinite ||
+          box.hargaDiskon < 0 ||
+          !box.hargaNormal.isFinite ||
+          box.hargaNormal < 0 ||
+          !ids.add(box.id)) {
+        throw const FormatException('Data paket makanan tidak valid.');
+      }
+      // Also enforce the ID locally if the server ignores the query parameter.
+      if (restaurantId == null || box.restaurantId == restaurantId) {
+        result.add(box);
+      }
+    }
+    return List.unmodifiable(result);
+  }
+
   static Future<List<Restaurant>> fetchRestaurants(
     CookieRequest request, {
     String? query,
@@ -18,9 +62,9 @@ class FoodService {
     if (sort != null && sort.trim().isNotEmpty) {
       params['sort'] = sort.trim();
     }
-    final uri = Uri.parse('$baseUrl/food/api/restaurants/').replace(
-      queryParameters: params.isEmpty ? null : params,
-    );
+    final uri = Uri.parse(
+      '$baseUrl/food/api/restaurants/',
+    ).replace(queryParameters: params.isEmpty ? null : params);
     final response = await request.get(uri.toString());
     if (response is Map && response['restaurants'] is List) {
       return (response['restaurants'] as List)
@@ -35,11 +79,13 @@ class FoodService {
     CookieRequest request,
     int restaurantId,
   ) async {
-    final response =
-        await request.get('$baseUrl/food/api/restaurants/$restaurantId/');
+    final response = await request.get(
+      '$baseUrl/food/api/restaurants/$restaurantId/',
+    );
     if (response is Map && response['restaurant'] is Map<String, dynamic>) {
       return Restaurant.fromJson(
-          response['restaurant'] as Map<String, dynamic>);
+        response['restaurant'] as Map<String, dynamic>,
+      );
     }
     throw Exception(errorMessage(response));
   }

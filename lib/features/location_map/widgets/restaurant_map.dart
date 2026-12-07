@@ -18,12 +18,14 @@ class RestaurantMap extends StatefulWidget {
     this.tileProvider,
     this.userLocation,
     this.locationFocus = 0,
+    this.focusRestaurantId,
   });
 
   final List<RestaurantLocation> restaurants;
   final int? selectedId;
   final LatLng? userLocation;
   final int locationFocus;
+  final int? focusRestaurantId;
   final ValueChanged<RestaurantLocation> onSelected;
   final VoidCallback onAttribution;
 
@@ -44,6 +46,15 @@ class _RestaurantMapState extends State<RestaurantMap> {
             : {'User-Agent': 'DibuangSayangMobile/1.0 (PBP-E-03; LocationMap)'},
       );
   bool _tileFailed = false;
+
+  LatLng? get _restaurantFocus {
+    for (final restaurant in widget.restaurants) {
+      if (restaurant.id == widget.focusRestaurantId) {
+        return LatLng(restaurant.latitude, restaurant.longitude);
+      }
+    }
+    return null;
+  }
 
   CameraFit get _fit => CameraFit.coordinates(
     coordinates: [
@@ -68,13 +79,19 @@ class _RestaurantMapState extends State<RestaurantMap> {
     final focusUser =
         oldWidget.locationFocus != widget.locationFocus &&
         widget.userLocation != null;
+    final focusRestaurant =
+        oldWidget.focusRestaurantId != widget.focusRestaurantId &&
+        _restaurantFocus != null;
     if (focusUser ||
+        focusRestaurant ||
         !listEquals(previous, current) ||
         oldWidget.userLocation != widget.userLocation) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         if (focusUser && widget.userLocation != null) {
           _controller.move(widget.userLocation!, 15);
+        } else if (focusRestaurant && _restaurantFocus != null) {
+          _controller.move(_restaurantFocus!, 15);
         } else {
           _controller.fitCamera(_fit);
         }
@@ -116,8 +133,13 @@ class _RestaurantMapState extends State<RestaurantMap> {
                 FlutterMap(
                   mapController: _controller,
                   options: MapOptions(
-                    initialCameraFit:
-                        widget.userLocation != null && widget.locationFocus > 0
+                    initialCameraFit: _restaurantFocus != null
+                        ? CameraFit.coordinates(
+                            coordinates: [_restaurantFocus!],
+                            maxZoom: 15,
+                          )
+                        : widget.userLocation != null &&
+                              widget.locationFocus > 0
                         ? CameraFit.coordinates(
                             coordinates: [widget.userLocation!],
                             maxZoom: 15,
@@ -163,15 +185,15 @@ class _RestaurantMapState extends State<RestaurantMap> {
                               style: IconButton.styleFrom(
                                 backgroundColor:
                                     restaurant.id == widget.selectedId
-                                    ? kDarkGreen
+                                    ? kHeaderDarkGreen
                                     : Colors.white,
                                 foregroundColor:
                                     restaurant.id == widget.selectedId
                                     ? Colors.white
                                     : restaurant.availableNow
-                                    ? kGreen
+                                    ? kPrimaryGreen
                                     : Colors.grey.shade700,
-                                side: const BorderSide(color: kGreen),
+                                side: const BorderSide(color: kPrimaryGreen),
                               ),
                               icon: const Icon(Icons.location_on),
                               onPressed: () => widget.onSelected(restaurant),
