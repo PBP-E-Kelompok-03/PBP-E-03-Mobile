@@ -35,6 +35,7 @@ class _HomePageState extends State<HomePage> {
     final pages = [
       FoodHomePage(
         onOpenMap: () => setState(() => _index = 1),
+        onOpenOrders: () => setState(() => _index = 2),
         onLogout: () => _logout(request),
       ),
       const LocationMapPage(),
