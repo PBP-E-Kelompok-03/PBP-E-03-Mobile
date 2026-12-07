@@ -1,9 +1,23 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+
+String resolveNetworkImageUrl(String rawUrl, {bool isWeb = kIsWeb}) {
+  final trimmed = rawUrl.trim();
+  if (!isWeb) return trimmed;
+  final parsed = Uri.tryParse(trimmed);
+  final base = Uri.tryParse(baseUrl);
+  if (parsed == null || base == null) return trimmed;
+  if (parsed.host == base.host && parsed.port == base.port) {
+    return trimmed;
+  }
+  return Uri.parse('$baseUrl/food/api/proxy-image/')
+      .replace(queryParameters: {'url': trimmed})
+      .toString();
+}
 
 Uint8List? tryDecodeBase64Image(String? imageUrl) {
   if (imageUrl == null) return null;
@@ -72,7 +86,7 @@ class FoodImage extends StatelessWidget {
     } else if (trimmed != null &&
         (trimmed.startsWith('http://') || trimmed.startsWith('https://'))) {
       child = Image.network(
-        trimmed,
+        resolveNetworkImageUrl(trimmed),
         width: width,
         height: height,
         fit: fit,
