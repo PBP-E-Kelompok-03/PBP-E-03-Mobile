@@ -32,7 +32,7 @@ Proyek Akhir Semester - Pemrograman Berbasis Platform (CSGE602022), Fasilkom UI,
 | :--- | :--- | :--- |
 | Food & Restaurant | Kapitra Fachriza Utomo | Daftar restoran, detail restoran, surprise box, mode mitra (CRUD) |
 | Location & Map | Muhammad Akbar Rinaldy | Peta lokasi restoran, filter, lokasi perangkat, navigasi eksternal |
-| Pick up / Order (+ Accounts) | Dyah Zhafira Wibowo | Login, registrasi, pilih box, checkout 3 langkah, voucher kode pickup, riwayat pesanan, kelola pesanan masuk (mitra) |
+| Pick up / Order (+ Accounts) | Dyah Zhafira Wibowo | Login, registrasi, pilih box, checkout dengan ringkasan dan konfirmasi, voucher kode pickup, riwayat pesanan, kelola pesanan masuk (mitra) |
 | Review / Rating | Khansa Nathania Khairunnisa | Rating, ulasan, tag, balasan mitra |
 
 ## Peran Pengguna
@@ -72,7 +72,7 @@ lib/
 - Optimistic UI dengan rollback jika server menolak (batal, terima, tolak).
 - Cache offline: daftar pesanan terakhir tetap tampil saat jaringan terputus, disimpan per akun.
 - Pencarian dengan debounce, filter status, geser untuk membatalkan pesanan.
-- Checkout multi-langkah (`Stepper`).
+- Checkout dengan pengatur jumlah, ringkasan pembayaran, dan dialog konfirmasi.
 - Tampilan dua panel otomatis pada layar lebar (tablet).
 
 ## Alur Integrasi Data dengan Situs Web (PWS)
@@ -96,6 +96,7 @@ Endpoint modul Pick up / Order:
 | :--- | :--- | :--- |
 | POST | `/api/auth/register/` | Daftar akun |
 | POST | `/api/auth/login/` | Login |
+| POST | `/api/auth/google/` | Login Google dengan `id_token` (Android) |
 | POST | `/api/auth/logout/` | Logout |
 | GET | `/api/auth/me/` | Data pengguna login |
 | GET | `/api/order/boxes/` | Daftar surprise box yang tersedia |

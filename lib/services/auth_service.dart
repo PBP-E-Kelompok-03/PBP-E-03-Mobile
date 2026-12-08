@@ -13,6 +13,10 @@ class AuthService {
     });
   }
 
+  static Future<dynamic> loginGoogle(CookieRequest request, String idToken) {
+    return request.login('$baseUrl/api/auth/google/', {'id_token': idToken});
+  }
+
   static Future<dynamic> register(
     CookieRequest request, {
     required String username,

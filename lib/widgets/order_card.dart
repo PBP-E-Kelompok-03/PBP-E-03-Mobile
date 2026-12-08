@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../models/order.dart';
+import 'app_card.dart';
 import 'status_chip.dart';
 
 class OrderCard extends StatelessWidget {
@@ -18,18 +19,38 @@ class OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: selected ? kGreen : Colors.transparent, width: 2),
-      ),
-      child: ListTile(
-        title: Text(order.namaPaket),
-        subtitle: Text('${order.restoran} - ${order.jumlah} box\n${rupiah(order.total)}'),
-        isThreeLine: true,
-        trailing: StatusChip(status: order.status),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: AppCard(
         onTap: onTap,
+        selected: selected,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    order.namaPaket,
+                    style: const TextStyle(color: kInkDark, fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                StatusChip(status: order.status),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${order.restoran} - ${order.jumlah} box',
+              style: const TextStyle(color: kMutedText, fontSize: 12),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              rupiah(order.total),
+              style: const TextStyle(color: kPrimaryGreen, fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -72,6 +72,43 @@ void main() {
     request = FakeRequest();
   });
 
+  group('ubah dan hapus', () {
+    setUp(() async {
+      request.getResponse = [orderJson(1), orderJson(2, status: 'cancelled')];
+      await provider.fetch(request);
+    });
+
+    test('ubah jumlah memakai data dari server', () async {
+      request.postResponse = {...orderJson(1), 'jumlah': 3, 'total': '45000.00'};
+      final result = await provider.changeQuantity(request, provider.byId(1)!, 3);
+      expect(result.success, isTrue);
+      expect(provider.byId(1)!.jumlah, 3);
+      expect(provider.byId(1)!.total, 45000);
+    });
+
+    test('ubah jumlah dikembalikan kalau server menolak', () async {
+      request.postResponse = {'error': 'Stok tidak cukup.'};
+      final result = await provider.changeQuantity(request, provider.byId(1)!, 3);
+      expect(result.success, isFalse);
+      expect(result.message, contains('Stok tidak cukup.'));
+      expect(provider.byId(1)!.jumlah, 2);
+    });
+
+    test('hapus menghilangkan pesanan', () async {
+      request.postResponse = {'status': 'deleted', 'message': 'Pesanan dihapus dari riwayat.'};
+      final result = await provider.delete(request, provider.byId(2)!);
+      expect(result.success, isTrue);
+      expect(provider.byId(2), isNull);
+    });
+
+    test('hapus dikembalikan ke posisi semula kalau koneksi gagal', () async {
+      request.error = Exception('offline');
+      final result = await provider.delete(request, provider.byId(2)!);
+      expect(result.success, isFalse);
+      expect(provider.orders.map((o) => o.id), [1, 2]);
+    });
+  });
+
   group('fetch', () {
     test('mengisi daftar pesanan dari respons list', () async {
       request.getResponse = [orderJson(1), orderJson(2)];

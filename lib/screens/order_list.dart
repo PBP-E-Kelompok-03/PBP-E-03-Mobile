@@ -14,7 +14,10 @@ import '../widgets/order_card.dart';
 import 'order_detail.dart';
 
 class OrderListPage extends StatefulWidget {
-  const OrderListPage({super.key});
+  const OrderListPage({super.key, this.onBrowseFood});
+
+  /// Membuka tab Food untuk memilih restoran dan memesan.
+  final VoidCallback? onBrowseFood;
 
   @override
   State<OrderListPage> createState() => _OrderListPageState();
@@ -93,6 +96,23 @@ class _OrderListPageState extends State<OrderListPage> {
     }
     // Kartu tidak dihapus oleh Dismissible: provider yang mengubah statusnya,
     // jadi kartu otomatis kehilangan geser-untuk-batal saat status berubah.
+    return false;
+  }
+
+  Future<bool> _swipeToDelete(Order order) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hapus riwayat?',
+      message: '${order.namaPaket} akan dihapus permanen.',
+      confirmLabel: 'Hapus',
+    );
+    if (!ok || !mounted) return false;
+    final result = await context.read<OrderProvider>().delete(context.read<CookieRequest>(), order);
+    if (mounted) {
+      showSnack(context, result.message,
+          type: result.success ? SnackType.success : SnackType.error);
+    }
+    // Sama seperti batal: provider yang menghapus kartunya dari daftar.
     return false;
   }
 
@@ -203,11 +223,14 @@ class _OrderListPageState extends State<OrderListPage> {
             if (mounted) _load();
           },
         );
-        if (!isBuyer || order.status != 'pending') return card;
+        // Geser hanya untuk pesanan sendiri (kode pickup hanya ada pada pemiliknya).
+        final canCancel = order.status == 'pending';
+        final canDelete = order.status == 'cancelled' || order.status == 'expired';
+        if (!isBuyer || order.kodePickup.isEmpty || !(canCancel || canDelete)) return card;
         return Dismissible(
           key: ValueKey('order-${order.id}'),
           direction: DismissDirection.endToStart,
-          confirmDismiss: (_) => _swipeToCancel(order),
+          confirmDismiss: (_) => canCancel ? _swipeToCancel(order) : _swipeToDelete(order),
           background: Container(
             margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
@@ -216,7 +239,7 @@ class _OrderListPageState extends State<OrderListPage> {
             ),
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: 24),
-            child: const Icon(Icons.cancel, color: Colors.white),
+            child: Icon(canCancel ? Icons.cancel : Icons.delete, color: Colors.white),
           ),
           child: card,
         );
@@ -264,10 +287,11 @@ class _OrderListPageState extends State<OrderListPage> {
       ),
       floatingActionButton: isBuyer
           ? FloatingActionButton.extended(
-              onPressed: () async {
-                await Navigator.pushNamed(context, AppRoutes.boxes);
-                if (mounted) _load();
-              },
+              onPressed: widget.onBrowseFood ??
+                  () async {
+                    await Navigator.pushNamed(context, AppRoutes.boxes);
+                    if (mounted) _load();
+                  },
               icon: const Icon(Icons.add),
               label: const Text('Pesan'),
             )

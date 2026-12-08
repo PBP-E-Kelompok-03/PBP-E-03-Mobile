@@ -50,14 +50,14 @@ class Order {
         'kedaluwarsa_pada': kedaluwarsaPada.toUtc().toIso8601String(),
       };
 
-  Order copyWith({String? status}) => Order(
+  Order copyWith({String? status, int? jumlah, double? total}) => Order(
         id: id,
         namaPaket: namaPaket,
         restoran: restoran,
         alamat: alamat,
         pembeli: pembeli,
-        jumlah: jumlah,
-        total: total,
+        jumlah: jumlah ?? this.jumlah,
+        total: total ?? this.total,
         status: status ?? this.status,
         kodePickup: kodePickup,
         kedaluwarsaPada: kedaluwarsaPada,

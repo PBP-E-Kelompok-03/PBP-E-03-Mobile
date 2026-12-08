@@ -8,8 +8,9 @@ import '../models/order.dart';
 import '../providers/order_provider.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/order_timeline.dart';
+import '../widgets/quantity_dialog.dart';
 import '../widgets/status_chip.dart';
-import '../widgets/voucher_card.dart';
+import '../widgets/ticket_card.dart';
 
 class OrderDetailPage extends StatefulWidget {
   final Order order;
@@ -139,6 +140,37 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     await _action(order, action, body: body);
   }
 
+  Future<void> _changeQuantity(Order order) async {
+    final jumlah = await showQuantityDialog(context, initial: order.jumlah);
+    if (jumlah == null || !mounted) return;
+    final result = await context
+        .read<OrderProvider>()
+        .changeQuantity(context.read<CookieRequest>(), order, jumlah);
+    if (!mounted) return;
+    showSnack(context, result.message, type: result.success ? SnackType.success : SnackType.error);
+  }
+
+  Future<void> _delete(Order order) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hapus riwayat?',
+      message: 'Pesanan ini akan dihapus permanen.',
+      confirmLabel: 'Hapus',
+    );
+    if (!ok || !mounted) return;
+    final provider = context.read<OrderProvider>();
+    final request = context.read<CookieRequest>();
+    final navigator = Navigator.of(context);
+    final messengerContext = navigator.context;
+    final result = await provider.delete(request, order);
+    if (messengerContext.mounted) {
+      showSnack(messengerContext, result.message,
+          type: result.success ? SnackType.success : SnackType.error);
+    }
+    // Di layout tablet panelnya hilang sendiri karena pesanan sudah tidak ada.
+    if (result.success && mounted && !widget.embedded) navigator.pop();
+  }
+
   void _complete(Order order) {
     final kode = _kode.text.trim().toUpperCase();
     if (kode.isEmpty) {
@@ -163,6 +195,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     final status = order.status;
     final busy = provider.isBusy(order.id);
     final isBuyer = request.jsonData['role'] == 'buyer';
+    // Server hanya mengirim kode pickup kepada pemilik pesanan.
+    final isOwner = isBuyer && order.kodePickup.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detail Pesanan'),
@@ -177,31 +211,36 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          if (isOwner && (status == 'pending' || status == 'confirmed')) ...[
+            const Text(
+              'Reservasi berhasil',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: kInkDark, fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            const Text(
+              'Tunjukkan kode ini ke kasir dan bayar tunai.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: kMutedText, fontSize: 12),
+            ),
+            const SizedBox(height: 16),
+          ],
           Row(
             children: [
-              Expanded(
-                child: Text(order.namaPaket,
-                    style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.bold)),
-              ),
+              Expanded(child: Text('Pembeli: ${order.pembeli}')),
               StatusChip(status: status),
             ],
           ),
-          const SizedBox(height: 4),
-          Text('${order.restoran} - ${order.alamat}'),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
+          TicketCard(order: order, showCode: !isBuyer ? false : isOwner),
+          const SizedBox(height: 16),
           OrderTimeline(status: status),
-          const SizedBox(height: 20),
-          Text('Pembeli: ${order.pembeli}'),
-          Text('Jumlah: ${order.jumlah} box'),
-          Text('Total: ${rupiah(order.total)}'),
-          Text(
-              'Berlaku sampai: ${order.kedaluwarsaPada.toString().substring(0, 16)}'),
           const SizedBox(height: 16),
-          if (isBuyer)
-            VoucherCard(code: order.kodePickup, restoran: order.restoran),
-          const SizedBox(height: 16),
-          if (isBuyer && status == 'pending')
+          if (isOwner && status == 'pending') ...[
+            FilledButton.tonalIcon(
+              onPressed: busy ? null : () => _changeQuantity(order),
+              icon: const Icon(Icons.edit),
+              label: const Text('Ubah Jumlah'),
+            ),
             OutlinedButton(
               onPressed: busy
                   ? null
@@ -213,6 +252,13 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                         confirmLabel: 'Batalkan',
                       ),
               child: const Text('Batalkan Pesanan'),
+            ),
+          ],
+          if (isOwner && (status == 'cancelled' || status == 'expired'))
+            OutlinedButton.icon(
+              onPressed: busy ? null : () => _delete(order),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Hapus dari Riwayat'),
             ),
           if (!isBuyer && status == 'pending')
             FilledButton(
@@ -248,7 +294,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             ),
           ],
           // Ulasan hanya dapat diberikan setelah pesanan selesai.
-          if (isBuyer && status == 'completed') ...[
+          if (isOwner && status == 'completed') ...[
             const SizedBox(height: 16),
             if (isCheckingReview)
               const Center(
@@ -277,6 +323,11 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 ),
               ),
           ],
+          if (!widget.embedded)
+            TextButton(
+              onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+              child: const Text('Kembali ke beranda'),
+            ),
         ],
       ),
     );
