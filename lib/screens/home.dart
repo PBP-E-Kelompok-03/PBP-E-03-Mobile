@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../services/auth_service.dart';
 import '../core/app_routes.dart';
 import '../features/location_map/location_map_page.dart';
 import '../providers/order_provider.dart';
@@ -24,7 +25,7 @@ class _HomePageState extends State<HomePage> {
   static const _titles = ['Food', 'Peta Restoran', 'Pesanan', 'Ulasan', 'Akun'];
 
   Future<void> _logout(CookieRequest request) async {
-    await request.logout('$baseUrl/api/auth/logout/');
+    await AuthService.logout(request);
     if (!mounted) return;
     context.read<OrderProvider>().clear();
     Navigator.pushReplacementNamed(context, AppRoutes.login);

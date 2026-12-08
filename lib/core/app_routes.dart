@@ -8,6 +8,7 @@ import '../screens/home.dart';
 import '../screens/login.dart';
 import '../screens/order_detail.dart';
 import '../screens/register.dart';
+import '../screens/review_page.dart';
 
 /// Semua rute aplikasi di satu tempat. Halaman dibuka dengan nama rute:
 /// Navigator.pushNamed(context, AppRoutes.checkout, arguments: box);
@@ -21,6 +22,7 @@ class AppRoutes {
   static const String boxes = '/boxes';
   static const String checkout = '/checkout'; // arguments: Box
   static const String order = '/order'; // arguments: Order
+  static const String review = '/review'; // arguments: Order, hasil: bool
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final args = settings.arguments;
@@ -38,6 +40,10 @@ class AppRoutes {
         return _notFound(settings);
       case order:
         if (args is Order) return _route(settings, OrderDetailPage(order: args));
+        return _notFound(settings);
+      case review:
+        // Tipe <bool> supaya hasil Navigator.pop(context, true) bisa diterima.
+        if (args is Order) return _route<bool>(settings, ReviewPage(order: args));
         return _notFound(settings);
       default:
         return _notFound(settings);

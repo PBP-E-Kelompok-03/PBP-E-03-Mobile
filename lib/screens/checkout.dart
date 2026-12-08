@@ -1,10 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../services/order_service.dart';
 import '../core/app_routes.dart';
 import '../models/box.dart';
 import '../models/order.dart';
@@ -45,10 +44,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (_loading) return;
     setState(() => _loading = true);
     try {
-      final response = await request.postJson(
-        '$baseUrl/api/order/orders/',
-        jsonEncode({'box_id': widget.box.id, 'jumlah': _jumlah}),
-      );
+      final response = await OrderService.createOrder(request, boxId: widget.box.id, jumlah: _jumlah);
       if (!mounted) return;
       if (response['id'] == null) {
         showSnack(context, errorMessage(response));

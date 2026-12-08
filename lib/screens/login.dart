@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../services/auth_service.dart';
 import '../core/app_routes.dart';
 import '../providers/order_provider.dart';
 
@@ -24,10 +25,7 @@ class _LoginPageState extends State<LoginPage> {
     if (_loading || !_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      final response = await request.login('$baseUrl/api/auth/login/', {
-        'username': _username.text.trim(),
-        'password': _password.text,
-      });
+      final response = await AuthService.login(request, _username.text.trim(), _password.text);
       if (!mounted) return;
       if (request.loggedIn) {
         await context.read<OrderProvider>().startSession(_username.text.trim());

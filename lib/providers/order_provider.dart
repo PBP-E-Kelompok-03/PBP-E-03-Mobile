@@ -1,10 +1,10 @@
 import 'dart:collection';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 import '../config.dart';
+import '../services/order_service.dart';
 import '../models/order.dart';
 import '../services/order_cache.dart';
 
@@ -77,7 +77,7 @@ class OrderProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      final response = await request.get('$baseUrl/api/order/orders/');
+      final response = await OrderService.fetchOrders(request);
       if (generation != _generation) return;
       if (response is! List) {
         throw const FormatException('Respons pesanan tidak valid.');
@@ -124,10 +124,7 @@ class OrderProvider extends ChangeNotifier {
     if (optimistic != null) _replace(previous.copyWith(status: optimistic));
     notifyListeners();
     try {
-      final response = await request.postJson(
-        '$baseUrl/api/order/orders/${order.id}/$action/',
-        jsonEncode(body ?? {}),
-      );
+      final response = await OrderService.performAction(request, order.id, action, body: body);
       if (generation != _generation) {
         return const ActionResult(false, 'Sesi berakhir.');
       }

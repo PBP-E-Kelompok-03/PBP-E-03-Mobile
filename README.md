@@ -55,7 +55,7 @@ lib/
   core/        tema (satu palet warna), formatters, status pesanan, helper UI dan pesan error
   models/      model Dart hasil pemetaan JSON (Order, Box, Restaurant, Review)
   providers/   state bersama (OrderProvider)
-  services/    akses API per modul (FoodService, ReviewService) dan cache offline
+  services/    lapisan API (AuthService, OrderService, FoodService, ReviewService) dan cache offline
   screens/     halaman
   widgets/     widget kustom yang dipakai ulang
   features/    modul mandiri (location_map: models, services, logic, widgets)
@@ -64,7 +64,7 @@ lib/
 
 - **State management**: `provider`. `CookieRequest` dibagikan lewat `Provider`, state pesanan lewat `OrderProvider` (`ChangeNotifier`).
 - **Autentikasi**: sesi (cookie) lewat `pbp_django_auth`, sama dengan situs web Django, sehingga akun yang sama bisa dipakai di web dan mobile.
-- **Navigasi**: `Navigator` dengan transisi halaman yang sama di semua platform (diatur di `AppTheme`).
+- **Navigasi**: rute bernama (`onGenerateRoute` di `lib/core/app_routes.dart`) untuk alur akun dan pesanan, dengan transisi yang sama di semua platform. Alur berlapis: halaman, lalu provider atau service, lalu API.
 - **Tema**: satu palet hijau dan oranye mengikuti desain Figma, didefinisikan di `lib/core/app_theme.dart` dan dipakai semua modul.
 
 ### Fitur lanjutan modul Pick up / Order

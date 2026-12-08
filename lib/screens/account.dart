@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../services/auth_service.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/offline_view.dart';
 
@@ -27,7 +28,7 @@ class _AccountPageState extends State<AccountPage> {
 
   Future<Map<String, dynamic>> _fetchUser() async {
     final request = context.read<CookieRequest>();
-    final response = await request.get('$baseUrl/api/auth/me/');
+    final response = await AuthService.me(request);
     if (response is Map && response['username'] != null) {
       return Map<String, dynamic>.from(response);
     }
