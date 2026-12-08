@@ -3,13 +3,13 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../core/app_routes.dart';
 import '../models/order.dart';
 import '../providers/order_provider.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/order_timeline.dart';
 import '../widgets/status_chip.dart';
 import '../widgets/voucher_card.dart';
-import 'review_page.dart';
 
 class OrderDetailPage extends StatefulWidget {
   final Order order;
@@ -98,12 +98,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
 
 // Membuka form review dan mengecek ulang setelah kembali.
   Future<void> openReview(Order order) async {
-    final result = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ReviewPage(order: order),
-      ),
-    );
+    final result = await Navigator.pushNamed<bool>(context, AppRoutes.review, arguments: order);
 
     if (!mounted) return;
 

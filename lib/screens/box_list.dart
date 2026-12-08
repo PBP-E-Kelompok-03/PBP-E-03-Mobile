@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../services/order_service.dart';
 import '../core/app_routes.dart';
 import '../models/box.dart';
 import '../services/food_service.dart';
@@ -41,9 +42,7 @@ class _BoxListPageState extends State<BoxListPage> {
 
     try {
       if (restaurantId == null) {
-        final response = await request.get(
-          '$baseUrl/api/order/boxes/',
-        );
+        final response = await OrderService.fetchBoxes(request);
 
         return (response as List)
             .map((json) => Box.fromJson(json))

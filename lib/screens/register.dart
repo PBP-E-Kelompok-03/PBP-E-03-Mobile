@@ -1,10 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../services/auth_service.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -33,14 +32,12 @@ class _RegisterPageState extends State<RegisterPage> {
     if (_loading || !_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      final response = await request.postJson(
-        '$baseUrl/api/auth/register/',
-        jsonEncode({
-          'username': _username.text.trim(),
-          'password1': _password1.text,
-          'password2': _password2.text,
-          'role': _role,
-        }),
+      final response = await AuthService.register(
+        request,
+        username: _username.text.trim(),
+        password1: _password1.text,
+        password2: _password2.text,
+        role: _role,
       );
       if (!mounted) return;
       if (response['status'] == true) {
