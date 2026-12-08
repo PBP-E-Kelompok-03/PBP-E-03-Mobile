@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
 import '../services/auth_service.dart';
@@ -25,7 +26,15 @@ class _HomePageState extends State<HomePage> {
   static const _titles = ['Food', 'Peta Restoran', 'Pesanan', 'Ulasan', 'Akun'];
 
   Future<void> _logout(CookieRequest request) async {
-    await AuthService.logout(request);
+    try {
+      await AuthService.logout(request);
+    } catch (_) {
+      // Server tidak bisa dihubungi: tetap keluar di perangkat ini.
+      request.loggedIn = false;
+      request.jsonData = {};
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('remember_me');
     if (!mounted) return;
     context.read<OrderProvider>().clear();
     Navigator.pushReplacementNamed(context, AppRoutes.login);
@@ -41,7 +50,7 @@ class _HomePageState extends State<HomePage> {
         onLogout: () => _logout(request),
       ),
       const LocationMapPage(),
-      const OrderListPage(),
+      OrderListPage(onBrowseFood: () => setState(() => _index = 0)),
       ReviewListPage(
         onViewOrders: () {
           setState(() => _index = 2);

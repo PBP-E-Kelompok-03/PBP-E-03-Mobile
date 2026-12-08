@@ -150,6 +150,71 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
+  /// Mengubah jumlah box. Layar langsung berubah, lalu dikembalikan kalau gagal.
+  Future<ActionResult> changeQuantity(CookieRequest request, Order order, int jumlah) {
+    final previous = byId(order.id) ?? order;
+    final hargaSatuan = previous.total / previous.jumlah;
+    return _optimisticChange(
+      previous,
+      apply: () => _replace(previous.copyWith(jumlah: jumlah, total: hargaSatuan * jumlah)),
+      rollback: () => _replace(previous),
+      send: () => OrderService.performAction(request, order.id, 'ubah', body: {'jumlah': jumlah}),
+      onResponse: (response) {
+        if (response['id'] == null) return null;
+        _replace(Order.fromJson(Map<String, dynamic>.from(response)));
+        return 'Jumlah pesanan diubah.';
+      },
+    );
+  }
+
+  /// Menghapus pesanan batal atau kedaluwarsa dari riwayat.
+  Future<ActionResult> delete(CookieRequest request, Order order) {
+    final previous = byId(order.id) ?? order;
+    final index = _orders.indexWhere((o) => o.id == order.id);
+    return _optimisticChange(
+      previous,
+      apply: () => _orders.removeWhere((o) => o.id == order.id),
+      rollback: () => _orders.insert(index < 0 ? 0 : index, previous),
+      send: () => OrderService.performAction(request, order.id, 'hapus'),
+      onResponse: (response) => response['status'] == 'deleted' ? '${response['message']}' : null,
+    );
+  }
+
+  /// Pola optimistic yang sama untuk ubah dan hapus. [onResponse] mengembalikan
+  /// pesan sukses, atau null kalau server menolak.
+  Future<ActionResult> _optimisticChange(
+    Order order, {
+    required VoidCallback apply,
+    required VoidCallback rollback,
+    required Future<dynamic> Function() send,
+    required String? Function(Map<dynamic, dynamic> response) onResponse,
+  }) async {
+    if (_busy.contains(order.id)) {
+      return const ActionResult(false, 'Aksi sebelumnya masih diproses.');
+    }
+    final generation = _generation;
+    _busy.add(order.id);
+    apply();
+    notifyListeners();
+    try {
+      final response = await send();
+      if (generation != _generation) return const ActionResult(false, 'Sesi berakhir.');
+      final message = response is Map ? onResponse(response) : null;
+      if (message != null) return ActionResult(true, message);
+      rollback();
+      return ActionResult(false, _failure(errorMessage(response), true));
+    } catch (_) {
+      if (generation == _generation) rollback();
+      return ActionResult(false, _failure('Tidak dapat terhubung ke server. Coba lagi.', true));
+    } finally {
+      if (generation == _generation) {
+        _busy.remove(order.id);
+        _persist();
+        notifyListeners();
+      }
+    }
+  }
+
   /// Aksi yang hasilnya hampir pasti, jadi layar boleh berubah lebih dulu.
   /// 'complete' sengaja tidak ada di sini karena server harus memeriksa
   /// kode pickup dulu; menandai selesai sebelum itu bisa menyesatkan.

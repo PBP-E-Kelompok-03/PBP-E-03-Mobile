@@ -4,9 +4,13 @@ import 'package:provider/provider.dart';
 
 import '../config.dart';
 import '../services/auth_service.dart';
+import '../widgets/auth_layout.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({super.key, this.mitra = false});
+
+  /// true kalau dibuka dari tab Mitra di halaman masuk.
+  final bool mitra;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -17,7 +21,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _username = TextEditingController();
   final _password1 = TextEditingController();
   final _password2 = TextEditingController();
-  String _role = 'buyer';
+  late bool _mitra = widget.mitra;
   bool _loading = false;
 
   @override
@@ -37,7 +41,7 @@ class _RegisterPageState extends State<RegisterPage> {
         username: _username.text.trim(),
         password1: _password1.text,
         password2: _password2.text,
-        role: _role,
+        role: _mitra ? 'partner' : 'buyer',
       );
       if (!mounted) return;
       if (response['status'] == true) {
@@ -53,58 +57,92 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
+  Widget _field(
+    String label,
+    String hint,
+    TextEditingController controller, {
+    required FormFieldValidator<String> validator,
+    bool obscure = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        Text(label, style: authStyle(12, bold: true)),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: controller,
+          obscureText: obscure,
+          decoration: authDecoration(hint),
+          validator: validator,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final request = context.watch<CookieRequest>();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Daftar')),
-      body: Form(
+    return AuthLayout(
+      mitra: _mitra,
+      actionLabel: 'Masuk',
+      onAction: () => Navigator.pop(context),
+      child: Form(
         key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              TextFormField(
-                controller: _username,
-                decoration: const InputDecoration(labelText: 'Username', border: OutlineInputBorder()),
-                validator: (value) => value == null || value.trim().isEmpty ? 'Username tidak boleh kosong!' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _password1,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder()),
-                validator: (value) => value == null || value.isEmpty ? 'Password tidak boleh kosong!' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _password2,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Konfirmasi password', border: OutlineInputBorder()),
-                validator: (value) => value != _password1.text ? 'Konfirmasi password tidak sama!' : null,
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _role,
-                decoration: const InputDecoration(labelText: 'Peran', border: OutlineInputBorder()),
-                items: const [
-                  DropdownMenuItem(value: 'buyer', child: Text('Pembeli')),
-                  DropdownMenuItem(value: 'partner', child: Text('Mitra Restoran')),
-                ],
-                onChanged: (value) => setState(() => _role = value!),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _loading ? null : () => _register(request),
-                  child: _loading
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Daftar'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            RoleTabs(mitra: _mitra, onChanged: (value) => setState(() => _mitra = value)),
+            const SizedBox(height: 18),
+            Text(_mitra ? 'Daftar jadi mitra' : 'Buat akun baru', style: authStyle(20, bold: true)),
+            Text(
+              _mitra
+                  ? 'Jual stok surplus restoranmu.'
+                  : 'Daftar untuk menyelamatkan makanan di sekitarmu.',
+              style: authStyle(12, color: kMutedText),
+            ),
+            const SizedBox(height: 4),
+            _field(
+              'Username',
+              'Nama pengguna',
+              _username,
+              validator: (value) => value == null || value.trim().isEmpty ? 'Username tidak boleh kosong!' : null,
+            ),
+            _field(
+              'Kata sandi',
+              'Minimal 8 karakter',
+              _password1,
+              obscure: true,
+              validator: (value) => value == null || value.isEmpty ? 'Password tidak boleh kosong!' : null,
+            ),
+            _field(
+              'Konfirmasi kata sandi',
+              'Ulangi kata sandi',
+              _password2,
+              obscure: true,
+              validator: (value) => value != _password1.text ? 'Konfirmasi password tidak sama!' : null,
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              style: authButtonStyle(),
+              onPressed: _loading ? null : () => _register(request),
+              child: _loading
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Daftar'),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Sudah punya akun?', style: authStyle(12, color: kMutedText)),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text('Masuk di sini', style: authStyle(12, color: kPrimaryGreen, bold: true)),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
       ),
     );

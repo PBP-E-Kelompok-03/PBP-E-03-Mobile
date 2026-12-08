@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../config.dart';
 import '../services/order_service.dart';
+import '../widgets/box_card.dart';
 import '../core/app_routes.dart';
 import '../models/box.dart';
 import '../services/food_service.dart';
@@ -178,17 +178,12 @@ class _BoxListPageState extends State<BoxListPage> {
                   ),
 
                 for (final box in boxes)
-                  Card(
+                  Padding(
                     key: ValueKey('food-box-${box.id}'),
-                    color: Colors.white,
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.all(16),
-                      title: Text(box.namaPaket),
-                      subtitle: Text(
-                        '${box.restoran}\n'
-                        '${rupiah(box.hargaDiskon)} - stok ${box.stok}'
-                        '${widget.restaurantId == null ? '' : _pickupLabel(box)}',
-                      ),
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: BoxCard(
+                      box: box,
+                      note: widget.restaurantId == null ? null : _pickupLabel(box),
                       onTap: widget.restaurantId == null ||
                               box.isAvailableAt(DateTime.now()) != false
                           ? () => _checkout(box)
@@ -205,11 +200,11 @@ class _BoxListPageState extends State<BoxListPage> {
 
   String _pickupLabel(Box box) {
     return switch (box.isAvailableAt(DateTime.now())) {
-      true => '\nDalam waktu pickup',
+      true => 'Dalam waktu pickup',
       false => box.stok <= 0
-          ? '\nStok habis'
-          : '\nDi luar waktu pickup',
-      null => '\nWaktu pickup belum diketahui',
+          ? 'Stok habis'
+          : 'Di luar waktu pickup',
+      null => 'Waktu pickup belum diketahui',
     };
   }
 }

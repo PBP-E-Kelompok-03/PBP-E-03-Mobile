@@ -9,6 +9,7 @@ import '../screens/login.dart';
 import '../screens/order_detail.dart';
 import '../screens/register.dart';
 import '../screens/review_page.dart';
+import '../widgets/auth_gate.dart';
 
 /// Semua rute aplikasi di satu tempat. Halaman dibuka dengan nama rute:
 /// Navigator.pushNamed(context, AppRoutes.checkout, arguments: box);
@@ -30,9 +31,9 @@ class AppRoutes {
       case login:
         return _route(settings, const LoginPage());
       case register:
-        return _route(settings, const RegisterPage());
+        return _route(settings, RegisterPage(mitra: args == true));
       case home:
-        return _route(settings, const HomePage());
+        return _route(settings, const AuthGate(child: HomePage()));
       case boxes:
         return _route(settings, const BoxListPage());
       case checkout:
