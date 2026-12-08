@@ -22,9 +22,11 @@ Proyek Akhir Semester - Pemrograman Berbasis Platform (CSGE602022), Fasilkom UI,
 | Keperluan | Tautan |
 | :--- | :--- |
 | Situs web (PWS) | https://dyah-zhafira-dibuang-sayang.pws.cs.ui.ac.id |
+| Repositori aplikasi Flutter | https://github.com/PBP-E-Kelompok-03/PBP-E-03-Mobile |
 | Repositori Django | https://github.com/PBP-E-Kelompok-03/PBP-E-Kelompok-03 |
 | Desain Figma | [Desain Figma - Dibuang Sayang Mobile](https://www.figma.com/design/48fKP28TcBghHzKF3TTgqu/PBP-Mobile?node-id=0-1&t=NBzfGPNA8b5vOkBU-1) |
-| APK (Bitrise / GitHub Release) | TODO: isi setelah build rilis |
+| APK (Bitrise) | [Halaman instalasi Bitrise](https://app.bitrise.io/app/ffdc9bcc-45a1-4a73-aa14-dad05f29c893/installable-artifacts/84d80a96663eb938/public-install-page/7f78e4fb94117ba1d2a6f36eb9b16667) |
+| APK (GitHub Release) | [Release v1.0.0](https://github.com/PBP-E-Kelompok-03/PBP-E-03-Mobile/releases/tag/v1.0.0) ([unduh APK langsung](https://github.com/PBP-E-Kelompok-03/PBP-E-03-Mobile/releases/download/v1.0.0/app-release.apk)) |
 
 ## Modul dan Pembagian Kerja
 
@@ -32,12 +34,12 @@ Proyek Akhir Semester - Pemrograman Berbasis Platform (CSGE602022), Fasilkom UI,
 | :--- | :--- | :--- |
 | Food & Restaurant | Kapitra Fachriza Utomo | Daftar restoran, detail restoran, surprise box, mode mitra (CRUD) |
 | Location & Map | Muhammad Akbar Rinaldy | Peta lokasi restoran, filter, lokasi perangkat, navigasi eksternal |
-| Pick up / Order (+ Accounts) | Dyah Zhafira Wibowo | Login, registrasi, pilih box, checkout dengan ringkasan dan konfirmasi, voucher kode pickup, riwayat pesanan, kelola pesanan masuk (mitra) |
+| Pick up / Order (+ Accounts) | Dyah Zhafira Wibowo | Login (termasuk Google), registrasi, pilih box, checkout dengan ringkasan dan konfirmasi, voucher kode pickup, ubah/batalkan/hapus pesanan, riwayat pesanan, kelola pesanan masuk (mitra) |
 | Review / Rating | Khansa Nathania Khairunnisa | Rating, ulasan, tag, balasan mitra |
 
 ## Peran Pengguna
 
-- **Pembeli**: login atau daftar, memilih surprise box, memesan, melihat voucher dan kode pickup, membatalkan pesanan yang masih pending, memberi ulasan setelah pesanan selesai.
+- **Pembeli**: login atau daftar (bisa dengan Google di Android), memilih surprise box, memesan, melihat voucher dan kode pickup, mengubah jumlah atau membatalkan pesanan yang masih pending, menghapus pesanan batal atau kedaluwarsa dari riwayat, memberi ulasan setelah pesanan selesai.
 - **Mitra Restoran**: mengelola restoran dan box, melihat pesanan masuk, menerima atau menolak pesanan, menyelesaikan pesanan dengan mencocokkan kode pickup, membalas ulasan.
 
 ## Dataset (Dummy Data)
@@ -69,11 +71,13 @@ lib/
 
 ### Fitur lanjutan modul Pick up / Order
 
-- Optimistic UI dengan rollback jika server menolak (batal, terima, tolak).
+- Optimistic UI dengan rollback jika server menolak (batal, terima, tolak, ubah jumlah, hapus).
 - Cache offline: daftar pesanan terakhir tetap tampil saat jaringan terputus, disimpan per akun.
-- Pencarian dengan debounce, filter status, geser untuk membatalkan pesanan.
+- Pencarian dengan debounce, filter status, geser untuk membatalkan atau menghapus pesanan.
 - Checkout dengan pengatur jumlah, ringkasan pembayaran, dan dialog konfirmasi.
+- Animasi transisi gambar box (`Hero`) dan perubahan total harga (`AnimatedSwitcher`).
 - Tampilan dua panel otomatis pada layar lebar (tablet).
+- Login Google dan opsi "Ingat saya".
 
 ## Alur Integrasi Data dengan Situs Web (PWS)
 
@@ -89,6 +93,7 @@ Aplikasi tidak menyimpan data sendiri. Semua data berasal dari situs Django (PWS
 - Respons sukses berupa JSON. Daftar dibungkus kunci modul (`restaurants`, `reviews`) atau berupa list langsung (`orders`, `boxes`).
 - Respons gagal membawa pesan pada kunci `error`, `message`, atau `detail`. Seluruh aplikasi membaca pesan ini lewat satu helper, `errorMessage()` di `lib/core/ui_helpers.dart`, sehingga pesan error tampil seragam.
 - Semua modul memakai sesi cookie yang sama dan endpoint `POST` untuk aksi yang mengubah data.
+- API akun dan pesanan memakai penanganan error global di Django serta *rate limiting*: login, daftar, dan login Google dibatasi 10 percobaan per 5 menit, verifikasi kode pickup 30 per 5 menit.
 
 Endpoint modul Pick up / Order:
 
@@ -104,6 +109,8 @@ Endpoint modul Pick up / Order:
 | POST | `/api/order/orders/` | Buat pesanan |
 | GET | `/api/order/orders/<id>/` | Detail pesanan |
 | POST | `/api/order/orders/<id>/cancel/` | Pembeli membatalkan pesanan |
+| POST | `/api/order/orders/<id>/ubah/` | Pembeli mengubah jumlah pesanan pending |
+| POST | `/api/order/orders/<id>/hapus/` | Pembeli menghapus pesanan batal atau kedaluwarsa |
 | POST | `/api/order/orders/<id>/confirm/` | Mitra menerima pesanan |
 | POST | `/api/order/orders/<id>/reject/` | Mitra menolak pesanan |
 | POST | `/api/order/orders/<id>/complete/` | Mitra menyelesaikan pesanan dengan kode pickup |
@@ -118,9 +125,15 @@ Endpoint modul lain: `/food/api/...` (restoran dan box), `/api/review/reviews/..
 4. Tes dan analisis: `flutter analyze` dan `flutter test` (keduanya dijalankan otomatis oleh GitHub Actions).
 5. Build APK: `flutter build apk --release`.
 
+## Memasang APK
+
+1. Buka salah satu tautan APK di bagian [Tautan](#tautan) lewat HP Android.
+2. Unduh dan pasang. Izinkan instalasi dari sumber tidak dikenal jika diminta.
+3. Pastikan HP terhubung ke internet karena semua data diambil dari PWS.
+
 ## Alur Git
 
-Setiap anggota bekerja di branch modulnya, lalu digabung ke `main` lewat Pull Request. CI (`flutter analyze` dan `flutter test`) berjalan di setiap PR.
+Setiap anggota bekerja di branch modulnya, lalu digabung ke `main` lewat Pull Request. Pesan commit mengikuti Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`). CI (`flutter analyze` dan `flutter test`) berjalan di setiap PR.
 
 ## AI Disclosure
 
