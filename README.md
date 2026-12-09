@@ -262,3 +262,36 @@ Notes: https://claude.ai/share/bec68e9f-65b5-42dc-95e7-79722b6273a5
 - Hasil marker, pencarian, dan filter bergantung pada ketersediaan data restoran, koordinat, serta paket makanan dari backend.
 - Integrasi navigasi dari PickupOrder ke LocationMap masih membutuhkan penyelarasan identitas restoran.
 - Pembaruan backend dan perubahan modul lain dapat memerlukan penyesuaian tambahan pada integrasi API serta pengujian regresi.
+
+### Modul Review & Rating (Khansa Nathania Khairunnisa)
+
+**AI Tools:** ChatGPT
+
+**Notes:**
+- [Percakapan terkait integrasi dan penyempurnaan modul ReviewRating](https://chatgpt.com/share/6b194ada-4ce4-83ec-8af9-d41675fc0626)
+
+**Tujuan:** Membantu mengidentifikasi dan menyelesaikan kendala integrasi modul Review & Rating pada Flutter dengan Django REST Framework (DRF), memperbaiki sinkronisasi data ulasan dan rating, serta menyesuaikan tampilan aplikasi dengan desain dan kebutuhan integrasi antarmodul.
+
+#### Rangkuman AI
+
+| # | Bantuan AI | Keterbatasan & Penyesuaian Manual |
+| :-- | :--- | :--- |
+| 1 | Membantu mengidentifikasi penyebab keterlambatan sinkronisasi data rating dan ulasan antara halaman Ulasan Saya, daftar restoran, dan detail restoran, termasuk kemungkinan permasalahan pada mekanisme refresh dan caching backend. | Analisis awal hanya berdasarkan tangkapan layar sehingga diperlukan pemeriksaan source code Flutter dan Django untuk menentukan penyebab permasalahan. |
+| 2 | Memberikan alternatif solusi berupa invalidasi cache pada backend setelah operasi pembuatan, pengeditan, penghapusan, dan pemberian balasan ulasan. | Implementasi perlu disesuaikan dengan mekanisme caching yang digunakan pada repository Django. |
+| 3 | Membantu mengintegrasikan tag ulasan pada API detail restoran, model Dart, serta tampilan `RestaurantDetailPage` dan `ReviewListPage`. | Kode yang diberikan AI perlu disesuaikan kembali dengan desain aplikasi dan struktur kode anggota kelompok lainnya agar tidak mengganggu fungsi yang sudah tersedia. |
+| 4 | Memberikan masukan terkait penyesuaian tampilan halaman ulasan, penggunaan custom `SnackBar`, serta penyelesaian kendala saat menjalankan Flutter Web dan Android Emulator. | Beberapa saran AI belum sepenuhnya sesuai dengan desain yang diinginkan sehingga diperlukan penyesuaian kembali terhadap komponen UI dan konfigurasi aplikasi. |
+| 5 | Memberikan panduan pengelolaan Git, termasuk commit, push, pull request, dan sinkronisasi perubahan antarmodul. | Perintah Git perlu disesuaikan dengan kondisi branch dan perubahan pada repository lokal untuk menghindari konflik atau hilangnya perubahan kode. |
+
+#### Strategi Penggunaan dan Validasi
+
+- Menggunakan AI sebagai referensi teknis dalam memahami integrasi REST API, pengelolaan cache, dan mekanisme pengambilan data pada Flutter.
+- Meninjau dan menyesuaikan kode yang diberikan AI dengan struktur repository, desain Figma, dan kebutuhan integrasi antarmodul.
+- Memeriksa request HTTP dan data pada database Django untuk memastikan data ulasan berhasil dikirim dan disimpan melalui API.
+- Memeriksa kesesuaian tampilan dan konsistensi data ulasan secara langsung pada aplikasi.
+- Meninjau perubahan kode sebelum melakukan commit dan push untuk menjaga kompatibilitas dengan modul anggota kelompok lainnya.
+
+#### Keterbatasan yang Masih Ada
+
+- Sinkronisasi data ulasan bergantung pada mekanisme refresh aplikasi, pengelolaan cache backend, dan konektivitas API.
+- Perubahan pada modul PickupOrder dan FoodRestaurant dapat memerlukan penyesuaian tambahan terhadap integrasi ReviewRating.
+- Solusi yang diberikan AI tidak selalu sesuai dengan kondisi aktual repository sehingga tetap memerlukan pemeriksaan dan penyesuaian secara manual.
