@@ -204,3 +204,28 @@ Notes: https://claude.ai/share/bec68e9f-65b5-42dc-95e7-79722b6273a5
 #### Keterbatasan yang masih ada
 - Format JSON antar modul belum sepenuhnya seragam di sisi server (ada yang dibungkus kunci modul, ada yang berupa list langsung).
 
+### Modul Food & Restaurant (Kapitra Fachriza Utomo)
+
+**AI Tools:** Antigravity / Gemini  
+*Catatan:* Antigravity tidak menyediakan tautan *share chat* publik seperti platform web; seluruh eksekusi dikerjakan melalui rencana bertahap (*action plan*) dan diverifikasi langsung pada repositori lokal serta hasil build APK/Web.
+
+**Tujuan:** Membantu perancangan dan implementasi modul Food & Restaurant di Flutter (`FoodHomePage`, `RestaurantDetailPage`, `MyRestaurantsPage`, form CRUD mitra), penyelarasan endpoint JSON Django (`food/views.py`, `food/api_client.py`), penanganan gambar lintas platform (`FoodImage` & `proxy-image`), serta penyusunan unit/widget/integration test dan dokumentasi `README.md`.
+
+#### Rangkuman AI
+
+| # | Bantuan AI | Keterbatasan & Penyesuaian Manual |
+| :-- | :--- | :--- |
+| 1 | Merancang arsitektur model/service (`Restaurant`, `Box`, `FoodService`), desain tokens (`app_theme.dart`, `formatters.dart`), serta tampilan `FoodHomePage` dan `RestaurantDetailPage` sesuai Figma. | Perlu penyesuaian manual agar tetap kompatibel dengan modul tim lain (mempertahankan tab default `_index = 2` pada `HomePage` untuk `location_map_test.dart`, perbaikan overlap hero menggunakan `Stack`, serta ukuran hit-target stepper). |
+| 2 | Membangun fitur Mode Mitra (`MyRestaurantsPage`, `RestaurantFormPage`, `SurpriseBoxFormPage`) lengkap dengan validasi input dan widget test (`partner_food_test.dart`). | Penggunaan awal `ListView` di halaman form membuat field ter-*unmount* saat di-scroll selama pengujian sehingga validasi tidak menyeluruh; diubah manual menjadi `SingleChildScrollView` + `Column`. |
+| 3 | Mengatasi error CORS gambar eksternal pada Flutter Web melalui endpoint `GET /food/api/proxy-image/` (anti-SSRF, validasi IP global, batas 5 MB, blokir SVG) dan helper `resolveNetworkImageUrl()` di `FoodImage` (mendukung URL HTTP maupun Data URI Base64). | Memastikan pemisahan `kIsWeb` di sisi klien agar build Android tetap memuat gambar secara langsung tanpa proxy, serta membatasi redirect dan tipe MIME di sisi server. |
+| 4 | Memperbaiki konflik merge pada header `FoodHomePage` setelah penggabungan PR modul lain, menulis integration test lintas tab (`food_integration_test.dart`), serta menyusun galeri screenshot aplikasi Android di `README.md`. | Karena kendala izin symlink Windows saat `flutter pub get`, analisis (`flutter analyze --no-pub`) dan pengujian (`flutter test --no-pub`) lokal serta build web/APK diverifikasi ulang secara bertahap. |
+
+#### Strategi Penggunaan dan Validasi
+- Membagi pengerjaan menjadi 6 tahap terstruktur (API backend → model/service → Beranda Food → Detail Restoran → Partner Mode CRUD → integrasi navigasi & CI).
+- Menjalankan validasi otomatis setelah setiap perubahan: `flutter analyze`, `flutter test` (`food_models_test.dart`, `food_home_page_test.dart`, `restaurant_detail_page_test.dart`, `partner_food_test.dart`, `food_integration_test.dart`), dan `python manage.py test food` (35 test).
+- Menguji alur pembeli dan mitra secara end-to-end di browser (Flutter Web dengan backend lokal) serta memverifikasi tampilan langsung di perangkat Android yang terhubung ke PWS.
+
+#### Keterbatasan yang Masih Ada
+- Beberapa restoran dan paket masih memakai URL gambar CDN eksternal (Pinterest), sehingga render di Flutter Web bergantung pada endpoint proxy `/food/api/proxy-image/` dan ketersediaan CDN tersebut.
+- Opsi `Bawa wadah sendiri` pada layar detail restoran masih bersifat preferensi tampilan lokal di aplikasi karena model `Order` di backend belum menyimpan kolom catatan/eco-points.
+
