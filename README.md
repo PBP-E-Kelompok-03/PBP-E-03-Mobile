@@ -27,6 +27,7 @@ Proyek Akhir Semester - Pemrograman Berbasis Platform (CSGE602022), Fasilkom UI,
 | Desain Figma | [Desain Figma - Dibuang Sayang Mobile](https://www.figma.com/design/48fKP28TcBghHzKF3TTgqu/PBP-Mobile?node-id=0-1&t=NBzfGPNA8b5vOkBU-1) |
 | APK (Bitrise) | [Halaman instalasi Bitrise](https://app.bitrise.io/app/ffdc9bcc-45a1-4a73-aa14-dad05f29c893/installable-artifacts/84d80a96663eb938/public-install-page/7f78e4fb94117ba1d2a6f36eb9b16667) |
 | APK (GitHub Release) | [Release v1.0.0](https://github.com/PBP-E-Kelompok-03/PBP-E-03-Mobile/releases/tag/v1.0.0) ([unduh APK langsung](https://github.com/PBP-E-Kelompok-03/PBP-E-03-Mobile/releases/download/v1.0.0/app-release.apk)) |
+| Vidio Promosi | [Vidio Promosi Dibuang Sayang](https://drive.google.com/file/d/1Dz9ado5YrZRdKkPEp8KFzV69w9i11jjS/view?usp=sharing) |
 
 ## Tangkapan Layar
 
