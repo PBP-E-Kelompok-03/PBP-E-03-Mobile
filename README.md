@@ -28,6 +28,54 @@ Proyek Akhir Semester - Pemrograman Berbasis Platform (CSGE602022), Fasilkom UI,
 | APK (Bitrise) | [Halaman instalasi Bitrise](https://app.bitrise.io/app/ffdc9bcc-45a1-4a73-aa14-dad05f29c893/installable-artifacts/84d80a96663eb938/public-install-page/7f78e4fb94117ba1d2a6f36eb9b16667) |
 | APK (GitHub Release) | [Release v1.0.0](https://github.com/PBP-E-Kelompok-03/PBP-E-03-Mobile/releases/tag/v1.0.0) ([unduh APK langsung](https://github.com/PBP-E-Kelompok-03/PBP-E-03-Mobile/releases/download/v1.0.0/app-release.apk)) |
 
+## Tangkapan Layar
+
+### Umum
+
+| Login konsumen | Login mitra |
+| :--- | :--- |
+| ![Halaman login konsumen](docs/screenshots/01-login-konsumen.png) | ![Halaman login mitra](docs/screenshots/02-login-mitra.png) |
+
+| Register konsumen | Register mitra |
+| :--- | :--- |
+| ![Halaman register konsumen](docs/screenshots/03-register-konsumen.png) | ![Halaman register mitra](docs/screenshots/04-register-mitra.png) |
+
+| Peta restoran | Halaman akun |
+| :--- | :--- |
+| ![Peta restoran](docs/screenshots/05-peta-restoran.png) | ![Halaman akun](docs/screenshots/06-akun.png) |
+
+### Alur pembeli
+
+| Beranda food & katalog | Detail restoran |
+| :--- | :--- |
+| ![Beranda food dan katalog restoran](docs/screenshots/07-beranda-food.png) | ![Detail restoran dan pilih paket](docs/screenshots/08-detail-restoran.png) |
+
+| Ringkasan pembayaran & ulasan | Daftar pesanan |
+| :--- | :--- |
+| ![Ringkasan pembayaran dan ulasan restoran](docs/screenshots/09-detail-restoran-ringkasan.jpg) | ![Daftar pesanan menunggu](docs/screenshots/10-pesanan-menunggu.png) |
+
+| Voucher reservasi | Riwayat pesanan |
+| :--- | :--- |
+| ![Voucher reservasi dengan kode pickup dan timer](docs/screenshots/11-voucher-reservasi.png) | ![Riwayat pesanan](docs/screenshots/12-riwayat-pesanan.png) |
+
+| Pesanan selesai (kasih ulasan) | Form beri ulasan |
+| :--- | :--- |
+| ![Detail pesanan selesai dengan tombol kasih ulasan](docs/screenshots/13-pesanan-selesai-pembeli.png) | ![Form beri ulasan dan tag](docs/screenshots/14-beri-ulasan.jpg) |
+
+| Daftar ulasan saya | |
+| :--- | :--- |
+| ![Daftar ulasan saya](docs/screenshots/15-ulasan-saya.png) | |
+
+### Alur mitra restoran
+
+| Restoran saya | Tambah paket |
+| :--- | :--- |
+| ![Restoran saya dan daftar surprise box](docs/screenshots/16-restoran-saya.png) | ![Form tambah paket surprise box](docs/screenshots/17-tambah-paket.png) |
+
+| Verifikasi pickup mitra | Pesanan selesai (mitra) |
+| :--- | :--- |
+| ![Verifikasi kode pickup oleh mitra](docs/screenshots/18-verifikasi-pickup-mitra.png) | ![Pesanan selesai pada tampilan mitra](docs/screenshots/19-pesanan-selesai-mitra.png) |
+
 ## Modul dan Pembagian Kerja
 
 | Modul | Anggota | Cakupan di aplikasi mobile |
