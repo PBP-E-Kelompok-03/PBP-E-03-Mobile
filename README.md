@@ -229,3 +229,35 @@ Notes: https://claude.ai/share/bec68e9f-65b5-42dc-95e7-79722b6273a5
 - Beberapa restoran dan paket masih memakai URL gambar CDN eksternal (Pinterest), sehingga render di Flutter Web bergantung pada endpoint proxy `/food/api/proxy-image/` dan ketersediaan CDN tersebut.
 - Opsi `Bawa wadah sendiri` pada layar detail restoran masih bersifat preferensi tampilan lokal di aplikasi karena model `Order` di backend belum menyimpan kolom catatan/eco-points.
 
+### Modul LocationMap (Muhammad Akbar Rinaldy)
+
+**AI Tools:** ChatGPT / OpenAI Codex
+
+*Catatan:* AI digunakan sebagai sarana konsultasi teknis, referensi implementasi, serta pendukung debugging dan pengujian. Hasil saran AI disesuaikan dengan struktur proyek dan kebutuhan integrasi antarmodul.
+
+**Tujuan:** Membantu memahami dan mengevaluasi implementasi LocationMap berbasis OpenStreetMap pada Flutter, integrasi API Django, pengelolaan lokasi pengguna, mekanisme pencarian dan filter restoran, serta pengujian kompatibilitas dengan modul lainnya.
+
+#### Rangkuman AI
+
+| # | Bantuan AI | Keterbatasan & Penyesuaian Manual |
+| :-- | :--- | :--- |
+| 1 | Memberikan referensi penggunaan `flutter_map` dan OpenStreetMap, termasuk pengelolaan marker restoran serta pengambilan data lokasi melalui Django API. | Implementasi perlu disesuaikan dengan struktur data restoran, koordinat yang tersedia, serta arsitektur aplikasi Flutter. Penanganan loading, error, dan data kosong juga diselaraskan dengan kebutuhan aplikasi. |
+| 2 | Membantu memahami penggunaan `geolocator`, mekanisme permission lokasi, perhitungan jarak, dan penerapan filter radius. | Perlu penyesuaian terhadap kondisi GPS perangkat, penolakan izin lokasi, serta konsistensi penghitungan jarak. Perilaku GPS pada perangkat Android masih memerlukan validasi langsung. |
+| 3 | Memberikan masukan terkait logika pencarian restoran dan makanan, filter harga, serta ketersediaan stok berdasarkan data dari modul Food & Restaurant. | Logika filter disesuaikan dengan relasi restoran dan paket makanan agar kombinasi filter menghasilkan data yang relevan. Integrasi antarmodul memerlukan penyelarasan ID restoran dan struktur respons API. |
+| 4 | Membantu mengidentifikasi penyebab error integrasi, memberikan referensi pengujian Flutter, serta mengevaluasi navigasi dari LocationMap menuju katalog makanan. | Diperlukan penyesuaian routing, konfigurasi backend, dan test harness setelah penggabungan modul. Hasil automated testing tetap perlu dilengkapi dengan pengujian aplikasi secara langsung. |
+
+#### Strategi Penggunaan dan Validasi
+
+- Menggunakan AI sebagai referensi tambahan dalam memahami dokumentasi `flutter_map`, `geolocator`, dan integrasi REST API.
+- Mengembangkan modul secara bertahap, mulai dari tampilan peta dan marker, integrasi lokasi pengguna, hingga pencarian dan filter restoran.
+- Memanfaatkan AI untuk mendiskusikan alternatif solusi ketika ditemukan kendala teknis atau ketidaksesuaian integrasi antarmodul.
+- Melakukan pemeriksaan kode menggunakan `flutter analyze` dan pengujian melalui `flutter test`, termasuk unit, widget, dan integration test yang relevan.
+- Melakukan pengujian awal integrasi Flutter Web dengan Django lokal untuk memeriksa konektivitas API dan tampilan aplikasi.
+- Meninjau kembali kesesuaian implementasi dengan kebutuhan fitur dan perubahan repository kelompok.
+
+#### Keterbatasan yang Masih Ada
+
+- Pengujian GPS dan permission lokasi pada Android Emulator atau perangkat fisik masih perlu dilengkapi untuk memastikan perilaku fitur di lingkungan mobile.
+- Hasil marker, pencarian, dan filter bergantung pada ketersediaan data restoran, koordinat, serta paket makanan dari backend.
+- Integrasi navigasi dari PickupOrder ke LocationMap masih membutuhkan penyelarasan identitas restoran.
+- Pembaruan backend dan perubahan modul lain dapat memerlukan penyesuaian tambahan pada integrasi API serta pengujian regresi.
